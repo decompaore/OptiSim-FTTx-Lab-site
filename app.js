@@ -1421,6 +1421,33 @@
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
   }
 
+  /** Support imprimable du cours de fibre optique : un chapitre, une partie ou le cours entier (réponses dépliées). */
+  function printCours(doc, portee) {
+    const cours = L.DOCS.filter(d => d.cours);
+    const pages = portee === 'chap' ? [doc] : portee === 'partie' ? cours.filter(d => d.group === doc.group) : cours;
+    const titre = portee === 'chap' ? doc.title : portee === 'partie' ? doc.group : 'Cours de fibre optique';
+    const corps = pages.map((d, i) => {
+      const partie = i === 0 || pages[i - 1].group !== d.group ? `<h1 class="partie">${esc(d.group)}</h1>` : '';
+      return `<section class="chap">${partie}<h2>${esc(d.title)}</h2>${d.html.replace(/<details class="quiz">/g, '<details class="quiz" open>')}</section>`;
+    }).join('');
+    const w = window.open('', '_blank');
+    if (!w) return toast('Fenêtre bloquée par le navigateur : autorisez les fenêtres surgissantes.', 'err');
+    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)} — OptiSim FTTx Lab</title><style>
+      @page{size:A4;margin:15mm 14mm 16mm}body{font:11pt/1.5 system-ui,sans-serif;color:#111;margin:0}
+      .entete{display:flex;justify-content:space-between;border-bottom:2px solid #0369a1;padding-bottom:4px;margin-bottom:10px;font-size:9.5pt;color:#334155}.entete b{color:#0369a1;font-size:12pt}
+      h1.partie{font-size:18pt;color:#0c4a6e;margin:0 0 6px}h2{font-size:14pt;color:#0c4a6e;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin:14px 0 8px}h3{font-size:11.5pt;margin:12px 0 5px}
+      .chap+.chap{break-before:page}table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:9.5pt}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#e0f2fe}tr{break-inside:avoid}
+      .formula{background:#f1f5f9;border-left:3px solid #0369a1;padding:5px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10pt}
+      .tip{background:#f0f9ff;border:1px solid #bae6fd;border-radius:5px;padding:6px 9px;margin:8px 0;break-inside:avoid}.tip ul{margin:4px 0 0;padding-left:18px}
+      .exemple{border:1px solid #fcd34d;background:#fffbeb;border-radius:5px;padding:6px 9px;margin:8px 0;break-inside:avoid}.exemple>b{display:block;color:#92400e;margin-bottom:3px}
+      .niv{display:inline-block;font-size:8pt;font-weight:700;border-radius:8px;padding:0 6px;margin-right:4px;vertical-align:middle;border:1px solid}.niv-deb{color:#15803d}.niv-int{color:#b45309}.niv-exp{color:#7e22ce}
+      details.quiz{border-left:3px solid #94a3b8;padding:2px 8px;margin:5px 0;break-inside:avoid}details.quiz summary{font-weight:600;list-style:none}details.quiz p{margin:3px 0 0;color:#1e3a8a}
+      .pratique{font-size:10pt;color:#334155}.small{font-size:9pt;color:#555}a{color:inherit;text-decoration:none}
+      </style></head><body><div class="entete"><span><b>OptiSim FTTx Lab</b> — ${esc(titre)}</span><span>${esc(SIGNATURE)}</span></div>${corps}
+      <p class="small">OptiSim FTTx Lab — Cours de fibre optique — © ${esc(SIGNATURE)} — Tous droits réservés.</p></body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
+  }
+
   /* ---------------- OTDR ---------------- */
   function runOtdr(showErr) {
     const o = S.otdr;
@@ -1895,8 +1922,10 @@
     L.DOCS.forEach(d => { (groups[d.group] = groups[d.group] || []).push(d); });
     const nav = Object.entries(groups).map(([g, items]) => `<div class="lab-sep">${esc(g)}</div>` + items.map(d => `<button class="lab-item ${d.id === docSel ? 'active' : ''}" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join('')).join('');
     const doc = L.DOCS.find(d => d.id === docSel);
-    openModal('Documentation — Guide de l\'utilisateur & Cours FTTx', `<div class="split"><nav class="lab-list">${nav}</nav><article class="lab-detail doc"><h2>${esc(doc.title)}</h2>${doc.html}</article></div>`, [], 'wide');
+    const impr = doc.cours ? `<div class="row doc-print"><span class="muted small">Imprimer :</span><button class="btn small" data-print="chap">ce chapitre</button><button class="btn small" data-print="partie">cette partie</button><button class="btn small" data-print="tout">tout le cours</button></div>` : '';
+    openModal('Documentation — Guide de l\'utilisateur & Cours FTTx', `<div class="split"><nav class="lab-list">${nav}</nav><article class="lab-detail doc">${impr}<h2>${esc(doc.title)}</h2>${doc.html}</article></div>`, [], 'wide');
     $$('[data-doc]').forEach(b => b.addEventListener('click', () => openDocs(b.dataset.doc)));
+    $$('[data-print]').forEach(b => b.addEventListener('click', () => printCours(doc, b.dataset.print)));
     // Liens internes entre pages de documentation
     $$('.lab-detail [data-doc-link]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openDocs(a.dataset.docLink); }));
   }
