@@ -49,6 +49,7 @@
     vfl: null,           // {devId, dir, result}
     pm: null,            // {devId, key}
     otdr: { devId: null, lambda: 1310, launch: 500, dir: 'aller', result: null, x0: null, x1: null, hover: null },
+    signal: { source: '', debit: 0, er: 10, extraKm: 0 },   // réglages de l'onglet Signal (simulation, non enregistrés)
     tab: 'props',
     bilanPort: null,
     lab: null,           // {id, checks:[]}
@@ -883,6 +884,7 @@
     $$('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === S.tab));
     if (S.tab === 'bilan') insp.innerHTML = bilanHTML();
     else if (S.tab === 'otdr') { insp.innerHTML = otdrHTML(); drawOtdr(); }
+    else if (S.tab === 'signal') { insp.innerHTML = signalHTML(); drawEye(); bindSignal(); }
     else if (S.tab === 'config') {
       insp.innerHTML = configHTML();
       const d = S.sel && S.sel.kind === 'dev' ? devById(S.sel.id) : null;
@@ -1598,6 +1600,85 @@
     return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
   }
 
+  /* ---------------- Signal : BER, facteur Q, diagramme de l'œil (signal.js) ---------------- */
+  const SG = window.OptiSignal;
+  let lastSignal = null;   // dernière analyse affichée (pour le tracé de l'œil)
+  function signalHTML() {
+    lastSignal = null;
+    const d = S.sel && S.sel.kind === 'dev' ? devById(S.sel.id) : null;
+    let h = `<div class="insp-head"><div><b>Qualité du signal</b><small>${d ? 'Liaison reçue par : ' + esc(d.props.name) : 'Sélectionnez un récepteur (ONT, switch d\'accès, tête radio…)'}</small></div><span class="niv niv-exp" title="Niveau Master / cycle d'ingénieur">Approfondissement</span></div>`;
+    if (!d || isContainer(d)) return h + '<p class="muted">Cet onglet simule la transmission numérique sur la liaison optique qui arrive à l\'équipement sélectionné : dispersion, taux d\'erreur binaire (BER), facteur Q et diagramme de l\'œil. Sélectionnez un équipement raccordé à une source.</p>';
+    const o = S.signal;
+    const a = SG.analyze(S.engine, d.id, o);
+    if (a.etat === 'aucun') return h + '<p class="muted">Aucune entrée optique raccordée sur cet équipement.</p>';
+    if (a.etat === 'sombre') return h + '<p class="muted">Aucune source n\'éclaire cette liaison : pas de signal à analyser.</p>';
+    const auto = SG.defaultDebit(S.engine.dev.get(S.engine.bestIn(d.id).res.src));
+    h += `<div class="otdr-ctl sig-ctl">
+      <label title="Type de laser de l'émetteur">Source <select id="sigSource"><option value="">Auto (${esc(SG.SOURCES[a.sourceKey].short)})</option>${Object.entries(SG.SOURCES).map(([k, v]) => `<option value="${k}" ${o.source === k ? 'selected' : ''}>${esc(v.short)}</option>`).join('')}</select></label>
+      <label>Débit <select id="sigDebit"><option value="0">Auto (${fmt(auto, auto < 1 ? 3 : 2)} Gbit/s)</option>${SG.DEBITS.map(([v, l]) => `<option value="${v}" ${+o.debit === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label title="Taux d'extinction P1/P0 de l'émetteur">Extinction <input type="number" id="sigEr" min="3" max="20" step="0.5" value="${o.er}" style="width:4.5em"> dB</label>
+      <label title="Simulation : fibre ajoutée au chemin réel">Fibre ajoutée <input type="number" id="sigKm" min="0" max="200" step="1" value="${o.extraKm}" style="width:4.5em"> km</label></div>`;
+    if (a.etat === 'los') return h + '<div class="alert err"><b>LOS</b> : aucune lumière ne parvient à cet équipement. Pas de signal à analyser.</div>';
+    lastSignal = a;
+    const verd = { ok: ['st-ok', `Liaison conforme : BER ≤ ${SG.fmtBer(a.berRef)}`], fec: ['st-weak', 'BER dégradé : correction d\'erreurs (FEC) indispensable'], ko: ['st-los', 'Liaison inexploitable'] }[a.verdict];
+    h += `<div class="section status-line"><span class="pill ${verd[0]}">${esc(verd[1])}</span><b class="big">${a.q > 0 ? 'BER ' + SG.fmtBer(a.ber) : 'Œil fermé'}</b></div>`;
+    h += `<div class="otdr-screen"><canvas id="eyeCanvas" height="220"></canvas></div>`;
+    h += `<table class="kv">
+      <tr><td>Puissance reçue</td><td>${dbm(a.pRx)}${a.extraKm ? ` <small class="muted">(dont ${fmt(a.extraKm * a.attExtra)} dB de fibre ajoutée)</small>` : ''}${a.sature ? ' <span class="st-los">saturation</span>' : ''}</td></tr>
+      <tr><td>Pénalité de dispersion</td><td>${isFinite(a.penDisp) ? fmt(a.penDisp) + ' dB' : '<span class="st-los">œil fermé (4 B σ ≥ 1)</span>'}</td></tr>
+      <tr><td>Pénalité d'extinction</td><td>${fmt(a.penER)} dB <small class="muted">(réf. ${SG.ER_REF} dB)</small></td></tr>
+      <tr><td>Puissance utile</td><td>${isFinite(a.pEff) ? dbm(a.pEff) : '—'} <small class="muted">sensibilité ${dbm(a.sens)} à BER ${SG.fmtBer(a.berRef)}${a.passive ? ` (ONT de référence ${esc(a.ref)})` : ''}</small></td></tr>
+      <tr><td>Facteur Q</td><td>${a.q > 0 ? `${fmt(a.q, 1)} (${fmt(a.qDb, 1)} dB)` : '—'} <small class="muted">Q réf. ${fmt(a.qRef, 2)}</small></td></tr>
+      </table>`;
+    const km = v => isFinite(v) ? fmt(v / 1000, v < 10000 ? 2 : 1) + ' km' : '∞';
+    h += `<div class="section"><h4>Dispersion</h4><table class="kv">
+      <tr><td>Source</td><td>${esc(a.source.label)}<br><small class="muted">${esc(a.source.note)}</small></td></tr>
+      <tr><td>Débit · durée d'un bit</td><td>${fmt(a.debit, a.debit < 1 ? 3 : 2)} Gbit/s · ${fmt(a.bitPs, a.bitPs < 100 ? 1 : 0)} ps</td></tr>
+      <tr><td>Fibre</td><td>${['smf', 'om3', 'om4'].filter(t => a.fibres[t] > 0).map(t => `${{ smf: 'monomode', om3: 'OM3', om4: 'OM4' }[t]} ${km(a.fibres[t])}`).join(' + ')}</td></tr>
+      ${a.fibres.smf > 0 ? `<tr><td>D(${a.lambda} nm), G.652</td><td>${fmt(a.D)} ps/(nm·km)</td></tr>` : ''}
+      <tr><td>Étalement σ</td><td>${fmt(a.sigmaT, 1)} ps <small class="muted">(${a.fibres.smf > 0 ? `source ${fmt(a.sChrom, 1)}, signal ${fmt(a.sSignal, 1)}` : `chromatique ${fmt(a.sChrom, 1)}`}${a.sModal ? `, modal ${fmt(a.sModal, 1)}` : ''})</small> · 4 B σ = ${fmt(a.eps, 3)}</td></tr>
+      </table></div>`;
+    h += `<div class="section"><h4>Portée de la liaison</h4><table class="kv">
+      <tr><td>Limite en puissance</td><td>${km(a.lPuissance)} <small class="muted">(${a.classe ? `sensibilité ou ${fmt(a.classe.max, 0)} dB de la classe ${esc(a.classe.nom)}` : 'signal à la sensibilité'})</small></td></tr>
+      <tr><td>Limite en dispersion</td><td>${km(a.lDisp)} <small class="muted">(pénalité 1 dB)</small></td></tr>
+      <tr><td>Portée de la norme</td><td>${a.norme ? `${km(a.lNorme)} <small class="muted">(${esc(a.norme.nom)}, ${esc(a.norme.ref)})</small>` : '<span class="muted">non fixée (portée du fournisseur)</span>'}</td></tr>
+      </table><p class="small">Longueur actuelle : <b>${km(a.longueur)}</b>. Portée : <b>${km(a.portee)}</b>, limitée par ${{ puissance: 'la <b>puissance</b>', dispersion: 'la <b>dispersion</b>', norme: `la <b>norme</b> ${a.norme ? esc(a.norme.nom) : ''}` }[a.limite]}.${a.longueur > a.portee ? ' <span class="st-los">La liaison dépasse sa portée.</span>' : ''}</p></div>`;
+    h += `<details class="section"><summary><b>Modèle utilisé</b></summary><p class="small">Réponse impulsionnelle gaussienne : σ² = σsource² + σsignal² + σmodal², avec σsource = |D| · L · σλ (largeur de la source) et σsignal = |D| · L · σλsignal (largeur du spectre du signal modulé, ≈ 0,19 λ² B / c : limite d'un laser à raie fine, calée sur ≈ 1 000 ps/nm tolérés à 10 Gbit/s pour 1 dB). Pénalité de dispersion δ = −5 log₁₀[1 − (4 B σ)²] (Agrawal, <i>Fiber-Optic Communication Systems</i>, § 5.4.4). Récepteur PIN limité par le bruit thermique : Q proportionnel à la puissance utile, Q = Q<sub>réf</sub> à la sensibilité ; BER = ½ erfc(Q / √2). Œil : 127 bits PRBS7, NRZ, bruit gaussien. Valeurs typiques : maquette pédagogique, non contractuelle.</p></details>`;
+    return h;
+  }
+
+  function drawEye() {
+    const cv = $('#eyeCanvas');
+    if (!cv || !lastSignal) return;
+    const wrap = cv.parentElement;
+    const W = wrap.clientWidth || 320, H = 220, dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    const ctx = cv.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = cssVar('--otdr-bg'); ctx.fillRect(0, 0, W, H);
+    const e = SG.eye(lastSignal);
+    const m = { l: 10, r: 10, t: 10, b: 20 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const yMax = e.p1 + (e.p1 - e.p0) * 0.35, yMin = e.p0 - (e.p1 - e.p0) * 0.35;
+    const len = e.traces[0].length;
+    const X = j => m.l + j / (len - 1) * pw, Y = y => m.t + (yMax - Math.max(yMin, Math.min(yMax, y))) / (yMax - yMin) * ph;
+    ctx.strokeStyle = cssVar('--otdr-grid'); ctx.lineWidth = 1;
+    for (const f of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(m.l + f * pw, m.t); ctx.lineTo(m.l + f * pw, m.t + ph); ctx.stroke(); }
+    ctx.setLineDash([4, 3]);
+    [e.p1, e.p0, e.seuil].forEach(y => { ctx.beginPath(); ctx.moveTo(m.l, Y(y)); ctx.lineTo(W - m.r, Y(y)); ctx.stroke(); });
+    ctx.setLineDash([]);
+    ctx.strokeStyle = cssVar('--otdr-trace'); ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+    for (const t of e.traces) { ctx.beginPath(); t.forEach((y, j) => (j ? ctx.lineTo(X(j), Y(y)) : ctx.moveTo(X(j), Y(y)))); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = cssVar('--otdr-grid-text');
+    ctx.textAlign = 'left'; ctx.fillText('« 1 »', m.l + 3, Y(e.p1) - 4); ctx.fillText('« 0 »', m.l + 3, Y(e.p0) + 12); ctx.fillText('seuil', m.l + 3, Y(e.seuil) - 4);
+    ctx.textAlign = 'center'; ctx.fillText(`2 temps bit (${fmt(2 * lastSignal.bitPs, 0)} ps) · ouverture sans bruit ${fmt(e.ouverture * 100, 0)} %`, W / 2, H - 6);
+  }
+
+  function bindSignal() {
+    const set = (id, k, num) => { const el = $('#' + id); if (el) el.addEventListener('change', () => { let v = num ? parseFloat(String(el.value).replace(',', '.')) : el.value; if (num && !isFinite(v)) v = 0; S.signal[k] = v; renderInspector(); }); };
+    set('sigSource', 'source'); set('sigDebit', 'debit', true); set('sigEr', 'er', true); set('sigKm', 'extraKm', true);
+  }
+
   /* ---------------- Liaison des contrôles de l'inspecteur ---------------- */
   function bindInspector() {
     $$('[data-scope="cfg"]', insp).forEach(el => el.addEventListener('change', () => {
@@ -2232,7 +2313,7 @@
     $('#zoomIn').addEventListener('click', () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.2); });
     $('#zoomOut').addEventListener('click', () => { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.2); });
     $('#zoomFit').addEventListener('click', fitView);
-    window.addEventListener('resize', () => { if (S.tab === 'otdr') drawOtdr(); });
+    window.addEventListener('resize', () => { if (S.tab === 'otdr') drawOtdr(); if (S.tab === 'signal') drawEye(); });
 
     document.addEventListener('keydown', e => {
       const tag = (e.target.tagName || '').toLowerCase();

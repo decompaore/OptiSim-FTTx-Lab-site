@@ -432,7 +432,7 @@
       desc: 'Zone bâtiment de plain-pied. Un câble qui y entre depuis l\'extérieur traverse le point d\'adduction puis la gaine intérieure.',
       defaults: { name: 'Villa', kind: 'Villa / Pavillon', gaineLength: 15 },
       props: [P.name,
-        { key: 'kind', label: 'Type', type: 'select', options: ['Villa / Pavillon', 'Boutique', 'Bureau RDC', 'Bâtiment administratif', 'Shelter de site radio', 'Salle informatique / datacenter', 'Usine / atelier'] },
+        { key: 'kind', label: 'Type', type: 'select', options: ['Villa / Pavillon', 'Boutique', 'Bureau RDC', 'Bâtiment administratif', 'Shelter de site radio', 'Salle informatique / datacenter', 'Usine / atelier', 'Central opérateur (NRO)'] },
         { key: 'gaineLength', label: 'Gaine intérieure (adduction → PTO)', type: 'number', min: 0, max: 200, step: 1, unit: 'm' }],
       inPorts: () => [], outPorts: () => [], mapping: 'none'
     },

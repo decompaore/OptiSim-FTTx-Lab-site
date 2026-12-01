@@ -37,13 +37,13 @@
 <h3>Le parcours</h3>
 <table class="doc-table"><tr><th>Partie</th><th>Chapitres</th></tr>
 <tr><td><b>1. Optique et ondes optiques</b></td><td>la lumière, onde électromagnétique · propagation, réfraction, réflexion totale · puissance optique, décibels, dBm · émetteurs et récepteurs · fenêtres de transmission</td></tr>
-<tr><td><b>2. La fibre optique</b></td><td>structure et fabrication · monomode et multimode · atténuation · dispersion · câbles, connecteurs, épissures · mesures</td></tr>
+<tr><td><b>2. La fibre optique</b></td><td>structure et fabrication · monomode et multimode · atténuation · dispersion · câbles, connecteurs, épissures · mesures · qualité du signal (portée, œil, taux d'erreur)</td></tr>
 <tr><td><b>3. Les réseaux FTTx</b></td><td>réseaux d'accès et FTTx · architecture FTTH · point à point et PON · ingénierie et bilan · déploiement et recette</td></tr>
 <tr><td><b>4. Les technologies de la fibre</b></td><td>GPON en détail · PON de nouvelle génération · Ethernet optique et datacenter · WDM et transport · applications et tendances</td></tr></table>
 <h3>Comment travailler</h3>
 <ul><li><b>Débutant :</b> lisez les parties ${deb} de chaque chapitre, puis faites les TP 1 à 3.</li>
 <li><b>Intermédiaire :</b> ajoutez les parties ${int}, refaites les exemples à la main, puis faites les TP 4, 5, 10, 11 et 13.</li>
-<li><b>Expert :</b> lisez tout, et traitez les questions « Pour aller plus loin » des TP 13 et 14.</li></ul>
+<li><b>Expert :</b> lisez tout, et traitez les questions « Pour aller plus loin » des TP 13 et 14, puis le TP 18 (portée, dispersion et taux d'erreur, onglet « Signal »).</li></ul>
 <div class="tip">Chaque page se termine par <b>« Testez-vous »</b> : cliquez sur une question pour afficher la réponse. Le bouton <b>Imprimer</b>, en haut de chaque chapitre, produit un support papier du chapitre, de la partie ou du cours entier.</div>
 <p class="small">Valeurs : celles des recommandations citées (UIT-T, IEEE, CEI) ou des valeurs typiques, signalées comme telles. Les normes évoluent : pour un dimensionnement réel, consultez l'édition en vigueur et les règles d'ingénierie de l'opérateur.</p>
 ` },
@@ -260,6 +260,7 @@ ${ex('dispersion accumulée', `<p>80 km de G.652 à 1550 nm : dispersion cumulé
 <li>En multimode, la dispersion modale se traduit par une <b>bande passante modale</b> (MHz·km) : elle explique les portées par débit de l'OM3 et de l'OM4.</li>
 <li>Les systèmes <b>cohérents</b> (100 Gbit/s et plus) compensent numériquement la dispersion chromatique dans le récepteur.</li></ul>
 ${retenir(['La dispersion étale les impulsions et limite le débit × distance.', 'Monomode à 1550 nm : D ≈ 17 ps/(nm·km) ; quasi nulle à 1310 nm.', 'Une liaison peut être limitée par la dispersion alors que le bilan de puissance est bon.'])}
+<p>Pour calculer une pénalité, un taux d'erreur et une portée, voir le chapitre <a href="#" data-doc-link="cours-signal">2.7 Qualité du signal</a>.</p>
 ${test([['Pourquoi le GPON transporte-t-il le sens montant à 1310 nm ?', 'Les lasers des ONT sont peu coûteux (spectre assez large) : à 1310 nm, la dispersion chromatique est quasi nulle, donc sans effet.'], ['Calculez la dispersion cumulée de 40 km de G.652 à 1550 nm.', '17 × 40 = 680 ps/nm.']])}
 ` },
 
@@ -323,6 +324,47 @@ ${ex('localiser une coupure', `<p>L'OTDR reçoit une forte réflexion 20 µs apr
 ${retenir(['Photomètre : puissance ou perte totale ; OTDR : où et combien ; VFL : voir le défaut.', 'd = c × t / (2n).', 'Bobine amorce et mesure bidirectionnelle pour une recette fiable.'])}
 ${test([['Pourquoi utilise-t-on une bobine amorce ?', 'Pour sortir de la zone morte de l\'OTDR : sans elle, le premier connecteur de la liaison serait invisible.'], ['Une épissure affiche +0,10 dB dans un sens et −0,02 dB (gain) dans l\'autre. Quelle est sa vraie perte ?', '(0,10 + (−0,02)) / 2 = 0,04 dB.']])}
 ${tp('mode « Mesure / Test » : photomètre, OTDR (aller et retour) et VFL ; TP 5 (dépannage) et exemple « Recette ».')}
+` },
+
+    { id: 'cours-signal', group: G2, cours: true, title: '2.7 Qualité du signal : portée, diagramme de l\'œil et taux d\'erreur', html: `
+<h3>${deb} Des bits, et parfois des erreurs</h3>
+<p>Une liaison optique transporte des <b>bits</b> : de la lumière pour un « 1 », très peu de lumière pour un « 0 ». Le récepteur compare chaque bit à un <b>seuil</b>. Si le bruit ou l'étalement des impulsions fait passer un bit du mauvais côté du seuil, il se trompe : c'est une <b>erreur binaire</b>.</p>
+<p>Le <b>taux d'erreur binaire</b> (BER, <i>Bit Error Ratio</i>) est le nombre de bits faux divisé par le nombre de bits transmis. Les normes exigent un BER très faible : <b>10⁻¹⁰</b> en GPON (UIT-T G.984.2), <b>10⁻¹²</b> en Ethernet (IEEE 802.3).</p>
+<div class="tip">BER = 10⁻¹² : une erreur pour mille milliards de bits. À 10 Gbit/s, cela fait environ <b>une erreur toutes les 100 secondes</b>.</div>
+<h3>${deb} Le diagramme de l'œil</h3>
+<p>On superpose à l'écran toutes les impulsions reçues, sur deux durées de bit : la figure ressemble à un œil. <b>Œil ouvert</b> : les « 1 » et les « 0 » sont bien séparés, le récepteur ne se trompe pas. <b>Œil fermé</b> : les niveaux se mélangent, la liaison est inexploitable.</p>
+<table class="doc-table"><tr><th>Ce que l'on voit</th><th>Cause probable</th></tr>
+<tr><td>Traits épais et flous, œil qui se referme en hauteur</td><td><b>bruit</b> : pas assez de puissance reçue</td></tr>
+<tr><td>Plusieurs niveaux intermédiaires, transitions très lentes</td><td><b>interférence entre symboles</b> : les impulsions s'étalent trop (dispersion)</td></tr></table>
+<h3>${int} Trois limites de portée</h3>
+<p>La longueur d'une liaison est limitée par la plus sévère de ces trois contraintes :</p>
+<table class="doc-table"><tr><th>Limite</th><th>Question posée</th><th>Ce qui la fixe</th></tr>
+<tr><td><b>Puissance</b></td><td>Reste-t-il assez de lumière ?</td><td>bilan optique, sensibilité du récepteur, classe GPON</td></tr>
+<tr><td><b>Dispersion</b></td><td>Les impulsions restent-elles séparées ?</td><td>débit, largeur spectrale de la source, D(λ) de la fibre</td></tr>
+<tr><td><b>Norme</b></td><td>Le module est-il spécifié pour cette distance ?</td><td>GPON 20 km (G.984.1), 1000BASE-LX10 et 10GBASE-LR 10 km, 10GBASE-ER 40 km, 10GBASE-SR 300 m (OM3) / 400 m (OM4)</td></tr></table>
+<p>L'étalement des impulsions se calcule comme au chapitre 2.4, avec la largeur spectrale <b>RMS</b> σλ de la source :</p>
+<p class="formula">σ (ps) = |D| (ps/(nm·km)) × L (km) × σλ (nm)</p>
+<p>Tant que <b>4 × B × σ</b> reste nettement inférieur à 1 (B : débit), la dispersion ne coûte presque rien. Quand ce produit approche 1, l'œil se ferme.</p>
+${ex('liaison de collecte de 25 km (TP 18)', `<p>Fibre G.652 à 1550 nm, D = 17,35 ps/(nm·km). Laser DFB modulé directement : σλ ≈ 0,16 nm, donc σ ≈ 17,35 × 25 × 0,16 ≈ <b>69,4 ps</b>.</p>
+<table class="doc-table"><tr><th>Débit</th><th>Durée d'un bit</th><th>4 B σ</th><th>Résultat</th></tr>
+<tr><td>1,25 Gbit/s</td><td>800 ps</td><td>0,35</td><td>pénalité <b>0,28 dB</b> : œil ouvert</td></tr>
+<tr><td>10,3 Gbit/s</td><td>97 ps</td><td>2,88</td><td><b>œil fermé</b> : liaison inexploitable</td></tr></table>
+<p>À 10 Gbit/s, il faut un laser à raie fine suivi d'un <b>modulateur externe</b> : la pénalité tombe à <b>0,18 dB</b>, et la portée est fixée par la norme 10GBASE-ER (<b>40 km</b>). Le bilan de puissance, lui, permettrait plus de 100 km.</p>`)}
+<h3>${exp} Facteur Q et taux d'erreur</h3>
+<p>Le récepteur voit deux niveaux moyens I₁ et I₀, chacun entaché d'un bruit d'écart-type σ₁ et σ₀. Le <b>facteur Q</b> mesure leur séparation :</p>
+<p class="formula">Q = (I₁ − I₀) / (σ₁ + σ₀) ; BER = ½ erfc(Q / √2)</p>
+<table class="doc-table"><tr><th>BER</th><th>10⁻³</th><th>10⁻⁴</th><th>10⁻⁹</th><th>10⁻¹⁰</th><th>10⁻¹²</th><th>10⁻¹⁵</th></tr>
+<tr><td>Q</td><td>3,09</td><td>3,72</td><td>6,00</td><td>6,36</td><td>7,03</td><td>7,94</td></tr>
+<tr><td>20 log₁₀ Q (dB)</td><td>9,8</td><td>11,4</td><td>15,6</td><td>16,1</td><td>16,9</td><td>18,0</td></tr></table>
+<ul><li><b>Récepteur PIN limité par le bruit thermique</b> : le bruit ne dépend pas du signal, donc Q est proportionnel à la puissance reçue. 3 dB de moins divisent Q par 2 : de 10⁻¹² (Q = 7,03), on passe à environ <b>2 × 10⁻⁴</b>. Le BER s'effondre brutalement autour de la sensibilité : c'est pourquoi on raisonne en <b>marge (dB)</b>.</li>
+<li><b>Pénalité de dispersion</b> (impulsion gaussienne, G. P. Agrawal, <i>Fiber-Optic Communication Systems</i>, § 5.4.4) : δ = −5 log₁₀[1 − (4 B σ)²]. On l'ajoute au bilan comme une perte : la portée « dispersion » d'OptiSim est la longueur pour laquelle δ = 1 dB.</li>
+<li><b>Largeur du spectre du signal</b> : même un laser parfait a un spectre de largeur proportionnelle au débit (≈ λ² B / c). D'où la tolérance usuelle d'un signal NRZ sans chirp : environ 1 000 ps/nm à 10 Gbit/s, 16 fois plus à 2,5 Gbit/s (elle varie en 1/B²).</li>
+<li><b>Taux d'extinction</b> r = P₁ / P₀ : un « 0 » trop lumineux coûte δ = 10 log₁₀[(r + 1)/(r − 1)] ; la sensibilité est spécifiée pour un taux donné (10 dB en GPON descendant). À 6 dB au lieu de 10 dB, on perd 1,36 dB.</li>
+<li><b>Correction d'erreurs (FEC)</b> : un code correcteur (Reed-Solomon RS(255,239) de G.975 en option en GPON, RS(248,216) en XGS-PON) ramène un BER brut de l'ordre de 10⁻⁴ à moins de 10⁻¹² en sortie, au prix de quelques pourcents de débit.</li></ul>
+<p class="small">L'onglet « Signal » d'OptiSim applique ce modèle avec des valeurs typiques : impulsions gaussiennes, récepteur PIN, bruit thermique seul. Il ne modélise ni le chirp en détail, ni les photodiodes à avalanche (APD), ni le bruit des amplificateurs optiques : c'est un outil pour comprendre, pas un logiciel de conception.</p>
+${retenir(['Une liaison est limitée par la puissance, par la dispersion ou par la norme : la plus sévère décide.', 'Étalement σ = |D| × L × σλ ; l\'œil se ferme quand 4 B σ approche 1.', 'Multiplier le débit par 8 divise la portée en dispersion par 8 environ (à source donnée).', 'BER = ½ erfc(Q/√2) : Q = 6,36 pour 10⁻¹⁰, 7,03 pour 10⁻¹² ; le BER chute brutalement près de la sensibilité.'])}
+${test([['Une liaison reçoit 20 dB de plus que la sensibilité, mais son œil est fermé. Que se passe-t-il ?', 'La puissance n\'est pas en cause : c\'est la dispersion. Les impulsions s\'étalent au point de se chevaucher (interférence entre symboles). Il faut une source plus fine (modulateur externe), une autre longueur d\'onde (1310 nm), ou un débit plus faible.'], ['Pourquoi un module 10GBASE-LR (1310 nm) ne convient-il pas pour 25 km, alors que la dispersion y est quasi nulle ?', 'La norme IEEE 802.3ae ne le spécifie que jusqu\'à 10 km. À 25 km, il faut un 10GBASE-ER à 1550 nm (40 km).'], ['Calculez 4 B σ pour 10 km de G.652 à 1550 nm, une source σλ = 0,16 nm et 2,5 Gbit/s.', 'σ = 17,35 × 10 × 0,16 ≈ 27,8 ps ; 4 × 2,5 × 0,0278 ≈ 0,28 : pénalité faible (≈ 0,17 dB).']])}
+${tp('onglet « Signal » de l\'inspecteur (sélectionnez un récepteur) ; TP 18 (portée d\'une liaison de collecte de 25 km) et ses fiches imprimables : <a href="tp-complementaires-imprimables.html#tp-18" target="_blank" rel="noopener">livret des TP complémentaires</a>. Revoir aussi le chapitre <a href="#" data-doc-link="cours-dispersion">2.4 La dispersion</a>.')}
 ` },
 
     /* ================================ PARTIE 3 ================================ */

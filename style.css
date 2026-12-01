@@ -296,7 +296,7 @@ body:not(.mode-design) .handle { display: none; }
 /* ------------------------------ Inspecteur ------------------------------ */
 .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--panel-2); flex-shrink: 0; }
 .tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 9px 4px; font: inherit; font-weight: 600; cursor: pointer; }
-.tabs button { font-size: 12px; padding: 9px 2px; white-space: nowrap; }
+.tabs button { flex: 1 1 auto; font-size: 12px; padding: 9px 5px; white-space: nowrap; }
 .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 .inspector-body { padding: 12px; overflow: auto; flex: 1; }
 .insp-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
@@ -565,6 +565,7 @@ a.sb-author:hover { text-decoration: underline; }
 
 /* ---------- Cours de fibre optique (cours.js) ---------- */
 .doc .niv { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 7px; margin-right: 6px; vertical-align: middle; border: 1px solid currentColor; }
+.insp-head .niv { margin-left: auto; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 7px; border: 1px solid currentColor; color: #9333ea; white-space: nowrap; }
 .doc .niv-deb { color: #16a34a; } .doc .niv-int { color: #d97706; } .doc .niv-exp { color: #9333ea; }
 .doc .exemple { border: 1px solid rgba(245, 158, 11, .45); background: rgba(245, 158, 11, .08); border-radius: 7px; padding: 8px 11px; margin: 10px 0; }
 .doc .exemple > b { display: block; color: #d97706; margin-bottom: 4px; }

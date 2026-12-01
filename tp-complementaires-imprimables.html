@@ -76,7 +76,7 @@
 <body>
 
 <div class="toolbar">
-  TP complémentaires 6 à 9 et 12 — format A4
+  TP complémentaires 6 à 9, 12 et 18 — format A4
   <button onclick="window.print()">Imprimer / enregistrer en PDF</button>
 </div>
 
@@ -85,9 +85,9 @@
   <div>
     <div style="display:flex;align-items:center;gap:14px">
       <svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M4 22 C12 22 12 10 20 10 S28 16 28 16" stroke="#22c55e" stroke-width="3" fill="none"/><circle cx="4" cy="22" r="3" fill="#eab308"/><circle cx="28" cy="16" r="2.5" fill="#22c55e"/></svg>
-      <div><h1 style="font-size:28pt;margin:0">OptiSim FTTx Lab</h1><div style="font-size:14pt;color:var(--muted)">Travaux pratiques complémentaires — TP 6 à 9 et TP 12</div></div>
+      <div><h1 style="font-size:28pt;margin:0">OptiSim FTTx Lab</h1><div style="font-size:14pt;color:var(--muted)">Travaux pratiques complémentaires — TP 6 à 9, 12 et 18</div></div>
     </div>
-    <p style="margin-top:12mm;font-size:12pt">Ces TP prolongent les 7 TP intégrés au simulateur. Ils entraînent l'élève à <b>construire seul</b> un réseau, à <b>dimensionner</b> une liaison, à <b>mesurer</b> comme un technicien et à <b>dépanner</b> méthodiquement. Toutes les valeurs des corrigés ont été calculées avec le moteur du simulateur.</p>
+    <p style="margin-top:12mm;font-size:12pt">Ces TP prolongent les TP intégrés au simulateur. Ils entraînent l'élève à <b>construire seul</b> un réseau, à <b>dimensionner</b> une liaison, à <b>mesurer</b> comme un technicien et à <b>dépanner</b> méthodiquement. Toutes les valeurs des corrigés ont été calculées avec le moteur du simulateur.</p>
 
     <table style="margin-top:8mm">
       <tr><th>TP</th><th>Sujet</th><th>Niveau</th><th>Durée</th><th>Point de départ</th></tr>
@@ -96,8 +96,9 @@
       <tr><td><b>8</b></td><td>Campagne de mesures dans un immeuble</td><td>Intermédiaire</td><td>1 h 30</td><td>TP 3 intégré (correction)</td></tr>
       <tr><td><b>9</b></td><td>Dépannage sur sujet : fiche d'intervention</td><td>Avancé</td><td>2 h</td><td>Sujet de l'enseignant (réseau du TP 6)</td></tr>
       <tr><td><b>12</b></td><td>Dépannage des services : pannes de configuration sur sujet</td><td>Avancé</td><td>1 h 30</td><td>Exemple « FTTH triple play configuré » puis sujet de l'enseignant</td></tr>
+      <tr><td><b>18</b></td><td>Portée d'une liaison : puissance, dispersion et taux d'erreur (onglet « Signal »)</td><td>Avancé</td><td>2 h</td><td>TP intégré 18 (à compléter)</td></tr>
     </table>
-    <p><b>Prérequis :</b> livret de tutoriels (fichier <code>tutoriels-imprimables.html</code>), au moins les tutoriels 1 à 6 ; tutoriels 11 et 12 pour le TP 12 (après le TP intégré 10).</p>
+    <p><b>Prérequis :</b> livret de tutoriels (fichier <code>tutoriels-imprimables.html</code>), au moins les tutoriels 1 à 6 ; tutoriels 11 et 12 pour le TP 12 (après le TP intégré 10) ; cours 2.4 et 2.7 (documentation intégrée) pour le TP 18.</p>
   </div>
 <p class="contact">Auteur : <b>Hassami COMPAORE</b> · decompaore@gmail.com · Tél. / WhatsApp : +226 79 00 03 04</p>
   <div class="foot"><span>OptiSim FTTx Lab — TP complémentaires</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
@@ -401,6 +402,83 @@
   <p class="q">1. Un seul appareil est en défaut alors que les deux autres fonctionnent. Quelles étapes du diagnostic peut-on écarter d'emblée ? Pourquoi ?</p><div class="answer"></div><div class="answer"></div>
   <p class="q">2. Pourquoi faut-il toujours vérifier la liaison optique avant de chercher une erreur de configuration ?</p><div class="answer"></div>
   <div class="foot"><span>TP 12 — Dépannage des services (2/2)</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
+</section>
+
+<!-- ============================ TP 18 ============================ -->
+<section class="sheet" id="tp-18">
+  <h2>TP 18 — Portée d'une liaison : puissance, dispersion et taux d'erreur</h2>
+  <div class="meta"><span class="tag">Avancé</span><span><b>Durée :</b> 2 h</span><span><b>Public :</b> Licence · Master · cycle d'ingénieur</span><span><b>Point de départ :</b> TP intégré 18 (à compléter)</span></div>
+  <div class="ident">Nom : ....................................... Prénom : ....................................... Classe : ........ Date : ............</div>
+
+  <div class="box"><p><b>Situation professionnelle :</b> l'opérateur relie le NRO de la ville A à celui de la ville B, à <b>25 km</b>, par une fibre monomode G.652. La liaison fonctionne à 1 Gbit/s ; le bureau d'études vous demande si elle peut passer à <b>10 Gbit/s</b>, et avec quel module.</p></div>
+  <p><b>Objectifs :</b> distinguer les limites de portée (puissance, dispersion, norme) · relier débit, largeur spectrale de la source et dispersion · lire un diagramme de l'œil, un facteur Q et un BER · choisir un module conforme.</p>
+  <p><b>Prérequis :</b> cours 2.4 « La dispersion » et 2.7 « Qualité du signal » (bouton <span class="btnlike">Documentation</span>).</p>
+
+  <h3>Partie A — Bilan de puissance (20 min, à la main)</h3>
+  <ol class="steps">
+    <li><span class="btnlike">Exemples &amp; TP</span> → TP 18 → « Charger la topologie du TP ». Avec l'outil <b>Jarretière optique</b>, reliez l'ODF NRO Ville B au Switch NRO Ville B (2 m, SC/APC).</li>
+  </ol>
+  <table>
+    <tr><th>Élément (λ = 1550 nm)</th><th>Calcul</th><th class="num" style="width:28mm">Perte (dB)</th></tr>
+    <tr><td>Traversées des deux ODF</td><td></td><td class="blank"></td></tr>
+    <tr><td>Épissures du câble de 25 km</td><td></td><td class="blank"></td></tr>
+    <tr><td>Fibre G.652 (0,22 dB/km)</td><td></td><td class="blank"></td></tr>
+    <tr><th colspan="2">Atténuation totale</th><td class="blank"></td></tr>
+  </table>
+  <p class="q">A1. Le SFP émet à 0 dBm. Puissance reçue et marge (sensibilité −24 dBm) ? Vérifiez dans l'onglet <b>Bilan optique</b>.</p><div class="answer"></div><div class="answer"></div>
+
+  <h3>Partie B — L'onglet « Signal » à 1 Gbit/s (20 min)</h3>
+  <div class="side">
+  <div>
+  <ol class="steps" start="2" style="counter-reset:s 1">
+    <li>Sélectionnez le Switch NRO Ville B, puis l'onglet <b>Signal</b> de l'inspecteur. Laissez les réglages sur « Auto » (capture ci-contre).</li>
+    <li>Relevez les valeurs du tableau ci-dessous.</li>
+  </ol>
+  </div>
+  <figure class="shot">
+    <img src="docs/captures/tp-complementaires/tp18-signal-reglages.jpg" alt="Onglet Signal de l'inspecteur : réglages Source, Débit, Extinction et Fibre ajoutée, sur Auto">
+    <figcaption>Les réglages de l'onglet « Signal ».</figcaption>
+  </figure>
+  </div>
+  <table>
+    <tr><th>Source</th><th>Débit</th><th>Étalement σ (ps)</th><th>Pénalité de dispersion (dB)</th><th>BER</th></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <table>
+    <tr><th>Limite en puissance (km)</th><th>Limite en dispersion (km)</th><th>Portée de la norme</th><th>La portée est limitée par…</th></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="q">B1. Le bilan de puissance permet plus de 100 km. Pourquoi la portée est-elle pourtant bien plus courte ?</p><div class="answer"></div><div class="answer"></div>
+  <div class="foot"><span>TP 18 — Portée d'une liaison (1/2)</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
+</section>
+
+<section class="sheet">
+  <h2>TP 18 — Portée d'une liaison (suite)</h2>
+  <h3>Partie C — Passer à 10 Gbit/s (30 min)</h3>
+  <p>Dans l'onglet <b>Signal</b>, choisissez le débit <b>10,3 Gbit/s (10GBASE)</b>, puis changez la <b>source</b>. Pour chaque cas, observez le diagramme de l'œil et relevez :</p>
+  <table>
+    <tr><th>Source</th><th>Œil (ouvert / fermé)</th><th>4 B σ</th><th>Pénalité (dB)</th><th>Limite en dispersion (km)</th><th>Portée retenue (km) et cause</th></tr>
+    <tr><td>DFB (modulé directement)</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>DFB + modulateur</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Fabry-Pérot</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="q">C1. Avec le laser DFB, le débit est multiplié par 8. Par combien la limite en dispersion est-elle divisée ? Expliquez avec la condition 4 B σ &lt; 1.</p><div class="answer"></div><div class="answer"></div>
+  <p class="q">C2. Pourquoi un modulateur externe améliore-t-il autant la liaison ?</p><div class="answer"></div><div class="answer"></div>
+  <p class="q">C3. Quel module 10 Gbit/s choisissez-vous pour 25 km ? Justifiez par la norme.</p><div class="answer"></div>
+
+  <h3>Partie D — Et à 1310 nm ? (15 min)</h3>
+  <p>Remettez la source sur « Auto ». Sélectionnez <b>les deux switchs</b> et passez leur longueur d'onde à <b>1310 nm</b> (onglet Propriétés). Revenez sur l'onglet Signal, débit 10,3 Gbit/s.</p>
+  <table>
+    <tr><th>Puissance reçue (dBm)</th><th>Pénalité de dispersion (dB)</th><th>Portée de la norme</th><th>Conforme pour 25 km ?</th></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="q">D1. La dispersion n'est plus un problème : pourquoi cette solution est-elle refusée ? Remettez ensuite 1550 nm.</p><div class="answer"></div><div class="answer"></div>
+
+  <h3>Partie E — Pour aller plus loin (Master, ingénieur)</h3>
+  <p class="q">E1. Calculez D(1550 nm) pour une G.652 (λ₀ = 1312 nm, S₀ = 0,092 ps/(nm²·km)) : D = S₀/4 · (λ − λ₀⁴/λ³).</p><div class="answer"></div>
+  <p class="q">E2. Calculez σ = |D| × L × σλ (25 km, σλ = 0,16 nm), puis la pénalité δ = −5 log₁₀[1 − (4 B σ)²] à 1,25 Gbit/s. Comparez à la partie B.</p><div class="answer"></div><div class="answer"></div>
+  <p class="q">E3. Le récepteur est spécifié à −24 dBm pour un BER de 10⁻¹² (Q = 7,03). Si Q est proportionnel à la puissance reçue, quel BER obtient-on 3 dB sous la sensibilité ? (BER = ½ erfc(Q/√2))</p><div class="answer"></div><div class="answer"></div>
+  <div class="foot"><span>TP 18 — Portée d'une liaison (2/2)</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
 </section>
 
 </body>

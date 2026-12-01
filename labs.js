@@ -2,7 +2,7 @@
  * OptiSim FTTx Lab — labs.js
  * Auteur : Hassami COMPAORE
  * Contenu pédagogique embarqué : documentation / cours FTTx,
- * bibliothèque de 9 TP prêts à l'emploi et topologies d'exemple.
+ * bibliothèque de 10 TP prêts à l'emploi et topologies d'exemple.
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -268,6 +268,23 @@
     t.link('smf', odfC, 1, pa, 0, { length: 3000, fibers: 12, jointA: 'fusion', jointB: 'fusion' });
     if (full) t.link('patch', pa, 0, msan, 0, { length: 1, connector: 'LC/UPC' });
     t.room(sh, 'Baie télécom', 'Local technique', 20, 520);
+    return t.json();
+  }
+
+  /** TP 18 — Portée d'une liaison : puissance, dispersion et taux d'erreur (onglet Signal). */
+  function tp18(full) {
+    const t = new Topo();
+    const bA = t.dev('bld_simple', 30, 150, { name: 'NRO Ville A', kind: 'Central opérateur (NRO)', gaineLength: 0 }, { w: 450, h: 280 });
+    const bB = t.dev('bld_simple', 720, 150, { name: 'NRO Ville B', kind: 'Central opérateur (NRO)', gaineLength: 0 }, { w: 450, h: 280 });
+    const swA = t.dev('switch', 60, 250, { name: 'Switch NRO Ville A', role: 'coeur', txPower: 0, wavelength: 1550, sfpPorts: 2, ethPorts: 4 });
+    const odfA = t.dev('odf', 300, 220, { name: 'ODF NRO Ville A', ports: 24 });
+    const odfB = t.dev('odf', 760, 220, { name: 'ODF NRO Ville B', ports: 24 });
+    const swB = t.dev('switch', 1000, 250, { name: 'Switch NRO Ville B', role: 'acces', txPower: 0, sensitivity: -24, overload: -1, wavelength: 1550, sfpPorts: 2, ethPorts: 4 });
+    t.link('patch', swA, 0, odfA, 0, { length: 2 });
+    t.link('smf', odfA, 0, odfB, 0, { length: 25000, fibers: 24 });
+    if (full) t.link('patch', odfB, 0, swB, 0, { length: 2 });
+    t.room(bA, 'Salle de transmission', 'Local technique', 10, 430);
+    t.room(bB, 'Salle de transmission', 'Local technique', 10, 430);
     return t.json();
   }
 
@@ -602,6 +619,31 @@
         { q: 'Pour aller plus loin — Pourquoi un câblage MPO prépare-t-il la migration vers 40 et 100 Gbit/s ? Qu\'est-ce que la polarité d\'un lien MPO ?', a: '' }
       ],
       topology: tp14
+    },
+    {
+      id: 'tp18', num: 18, title: 'Portée d\'une liaison : puissance, dispersion et taux d\'erreur', archi: 'P2P (collecte)', duration: '2 h', level: 'Avancé', public: 'Licence · Master · cycle d\'ingénieur',
+      objectives: ['Distinguer la limite en puissance et la limite en dispersion d\'une liaison', 'Relier la largeur spectrale de la source, le débit et la dispersion chromatique', 'Lire un diagramme de l\'œil, un facteur Q et un taux d\'erreur binaire (BER)', 'Choisir un module optique conforme à la norme pour une distance donnée'],
+      context: 'L\'opérateur relie le NRO de la ville A à celui de la ville B, à 25 km, par une liaison de collecte en fibre monomode G.652. Elle fonctionne aujourd\'hui à 1 Gbit/s ; il faut la passer à 10 Gbit/s. Le câble de 25 km est posé et épissuré entre les deux ODF. Il reste à brasser le switch de la ville B, puis à choisir le module 10 Gbit/s.',
+      steps: [
+        'Chargez la topologie. Outil « Jarretière optique » : reliez l\'ODF NRO Ville B au Switch NRO Ville B (2 m, SC/APC).',
+        'Onglet « Bilan optique » du switch de la ville B : relevez les pertes et la puissance reçue à 1 550 nm.',
+        'Onglet « Signal » : relevez la source, le débit, la pénalité de dispersion, le BER, et les trois limites de portée (puissance, dispersion, norme).',
+        'Toujours dans l\'onglet « Signal », choisissez le débit 10,3 Gbit/s (10GBASE). Observez le diagramme de l\'œil et relevez la limite en dispersion.',
+        'Choisissez la source « DFB + modulateur ». Relevez la pénalité, le BER et la portée.',
+        'Choisissez la source « Fabry-Pérot » et comparez. Revenez à « Auto ».',
+        'Expérience : sélectionnez les deux switchs et passez leur longueur d\'onde à 1 310 nm (onglet Propriétés). Relevez la puissance reçue et la portée de la norme dans l\'onglet « Signal » à 10,3 Gbit/s. Remettez 1 550 nm.'
+      ],
+      questions: [
+        { q: 'Calculez l\'atténuation de la liaison à 1 550 nm (0,22 dB/km ; 2 traversées d\'ODF à 0,5 dB ; 2 épissures fusion à 0,05 dB) et la puissance reçue (Tx 0 dBm).', a: '' },
+        { q: 'À 1 Gbit/s avec le laser DFB du switch, que vaut la pénalité de dispersion ? Qu\'est-ce qui limite la portée ?', a: '' },
+        { q: 'Passez à 10,3 Gbit/s avec le même laser. Que montre le diagramme de l\'œil ? Pourquoi ?', a: '' },
+        { q: 'Avec la source « DFB + modulateur », que deviennent la pénalité, le BER et la portée ? Pourquoi un modulateur externe change-t-il tout ?', a: '' },
+        { q: 'Que donne un laser Fabry-Pérot (σλ ≈ 1,4 nm) ? Pour quel usage le réserve-t-on ?', a: '' },
+        { q: 'À 1 310 nm et 10,3 Gbit/s, la dispersion n\'est plus un problème. Pourquoi ce choix ne convient-il pas pour autant ?', a: '' },
+        { q: 'Pour aller plus loin (Master, ingénieur) — Calculez D(1 550 nm) pour une fibre G.652 (λ0 = 1 312 nm, S0 = 0,092 ps/(nm²·km)), puis l\'étalement σ = |D| L σλ sur 25 km avec σλ = 0,16 nm, et la pénalité δ = −5 log10[1 − (4 B σ)²] à 1,25 Gbit/s.', a: '' },
+        { q: 'Pour aller plus loin — Le récepteur est spécifié à −24 dBm pour un BER de 10⁻¹² (Q = 7,03). En supposant Q proportionnel à la puissance reçue (bruit thermique), quel BER obtient-on avec 3 dB de moins que la sensibilité ? Pourquoi la marge en dB est-elle plus parlante que le BER ?', a: '' }
+      ],
+      topology: tp18
     }
   ];
 
@@ -963,8 +1005,8 @@
 <span>12 tutoriels pas à pas : interface, équipements, câblage, bâtiments, bilan optique, photomètre, VFL, OTDR, pannes, TP et fichiers, équipements actifs et services, pannes de configuration. Fiche mémo et grille d'auto-évaluation.</span></a>
 <a class="print-card" href="tp-complementaires-imprimables.html" target="_blank" rel="noopener">
 <img src="docs/captures/livrets/apercu-tp.jpg" alt="Aperçu d'une page du TP 12 : dépannage des services sur sujet" loading="lazy">
-<b>TP complémentaires 6 à 9 et 12</b><small>${ELEVE ? '11 pages' : '16 pages · corrigé en images'}</small>
-<span>Liaison FTTH de A à Z, ingénierie (coupleur, distance, longueur d'onde, erreurs d'installation), recette d'un immeuble, dépannage sur sujet, dépannage des services (pannes de configuration).</span></a>
+<b>TP complémentaires 6 à 9, 12 et 18</b><small>${ELEVE ? '13 pages' : '19 pages · corrigé en images'}</small>
+<span>Liaison FTTH de A à Z, ingénierie (coupleur, distance, longueur d'onde, erreurs d'installation), recette d'un immeuble, dépannage sur sujet, dépannage des services (pannes de configuration), portée d'une liaison (dispersion, diagramme de l'œil, taux d'erreur).</span></a>
 <a class="print-card" href="exercices-imprimables.html" target="_blank" rel="noopener">
 <img src="docs/captures/livrets/apercu-exercices.jpg" alt="Aperçu d'une page de l'exercice 14 : diagnostic d'un service" loading="lazy">
 <b>${ELEVE ? 'Exercices' : 'Exercices corrigés'}</b><small>${ELEVE ? '9 pages' : '13 pages · corrigé en images'}</small>
