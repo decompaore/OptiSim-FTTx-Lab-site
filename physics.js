@@ -150,6 +150,20 @@
   function connectorFamily(c) { return /APC/.test(c || '') ? 'APC' : 'UPC'; }
   function connectorFormat(c) { return (c || 'SC').split('/')[0]; }
   function connectorColor(c) { return connectorFamily(c) === 'APC' ? '#16a34a' : '#2563eb'; }
+  /**
+   * Reprise des fichiers antérieurs à la version 1.1.1 : l'OLT, les switchs et la BBU n'avaient pas de
+   * connecteur (jarretière jamais contrôlée de leur côté). Un équipement chargé sans connecteur prend celui
+   * de la première jarretière qui y est branchée, sinon la valeur par défaut du catalogue (valeur invalide
+   * comprise) : un ancien fichier garde exactement ses pertes. `sans` = identifiants des équipements chargés sans connecteur.
+   */
+  function migrateConnectors(topo, sans) {
+    for (const d of topo.devices) {
+      if (!sans.has(d.id)) continue;
+      const l = topo.links.find(k => (k.type === 'patch' || k.type === 'ftta') && (k.a.dev === d.id || k.b.dev === d.id) && CONNECTORS.includes(k.connector));
+      d.props.connector = l ? l.connector : CATALOG[d.type].defaults.connector;
+    }
+    return topo;
+  }
 
   /* ------------------------------------------------------------------ */
   /*  Catalogue des équipements                                           */
@@ -194,13 +208,14 @@
     olt: {
       label: 'OLT (Optical Line Terminal)', short: 'OLT', cat: 'actifs', color: '#2563eb',
       desc: 'Équipement actif du NRO. Émet le signal descendant GPON vers les abonnés.',
-      defaults: { name: 'OLT', txPower: 4, wavelength: 1490, ponPorts: 4, classe: 'B+',
+      defaults: { name: 'OLT', txPower: 4, wavelength: 1490, ponPorts: 4, classe: 'B+', connector: 'SC/APC',
         vlanInternet: 100, vlanTv: 200, vlanVoip: 300, authMode: 'liste', autoProfile: 'trio', onts: [] },
       props: [P.name,
         { key: 'txPower', label: 'Puissance d\'émission', type: 'number', min: 0, max: 7, step: 0.5, unit: 'dBm' },
         { key: 'wavelength', label: 'Longueur d\'onde', type: 'select', options: [1490, 1310, 1550], unit: 'nm' },
         { key: 'ponPorts', label: 'Ports PON', type: 'select', options: [1, 2, 4, 8, 16] },
-        { key: 'classe', label: 'Classe GPON (référence du budget)', type: 'select', options: [['B+', 'B+ : 13 à 28 dB'], ['C+', 'C+ : 17 à 32 dB']] }],
+        { key: 'classe', label: 'Classe GPON (référence du budget)', type: 'select', options: [['B+', 'B+ : 13 à 28 dB'], ['C+', 'C+ : 17 à 32 dB']] },
+        P.connector],
       config: [
         { group: 'VLAN de service transportés' },
         vlanField('vlanInternet', 'VLAN Internet'), vlanField('vlanTv', 'VLAN TV (IPTV)'), vlanField('vlanVoip', 'VLAN Téléphonie (VoIP)'),
@@ -235,13 +250,14 @@
     switch_aon: {
       label: 'Switch d\'accès Active Ethernet (AON)', short: 'AON', cat: 'actifs', color: '#0369a1',
       desc: 'Switch point à point : une fibre et un port SFP par abonné, sans coupleur. L\'abonné est identifié par son port physique. Uplink 10 GbE vers le routeur de collecte.',
-      defaults: { name: 'Switch AON', txPower: -3, wavelength: 1490, sfpPorts: 8, portSpeed: 1000,
+      defaults: { name: 'Switch AON', txPower: -3, wavelength: 1490, sfpPorts: 8, portSpeed: 1000, connector: 'SC/APC',
         vlanInternet: 100, vlanTv: 200, vlanVoip: 300, ports: [] },
       props: [P.name,
         { key: 'txPower', label: 'Puissance d\'émission SFP', type: 'number', min: -10, max: 5, step: 0.5, unit: 'dBm' },
         { key: 'wavelength', label: 'Longueur d\'onde descendante', type: 'select', options: [1490, 1310, 1550], unit: 'nm' },
         { key: 'sfpPorts', label: 'Ports SFP abonnés', type: 'select', options: [4, 8, 16] },
-        { key: 'portSpeed', label: 'Vitesse des ports', type: 'select', options: [[100, '100 Mbit/s'], [1000, '1 Gbit/s']] }],
+        { key: 'portSpeed', label: 'Vitesse des ports', type: 'select', options: [[100, '100 Mbit/s'], [1000, '1 Gbit/s']] },
+        P.connector],
       config: [
         { group: 'VLAN de service transportés' },
         vlanField('vlanInternet', 'VLAN Internet'), vlanField('vlanTv', 'VLAN TV (IPTV)'), vlanField('vlanVoip', 'VLAN Téléphonie (VoIP)'),
@@ -253,7 +269,7 @@
     switch: {
       label: 'Switch optique / SFP', short: 'SW', cat: 'actifs', color: '#1d4ed8',
       desc: 'Commutateur avec modules SFP pour liaisons point-à-point (P2P) ou campus (FTTO).',
-      defaults: { name: 'Switch', role: 'coeur', txPower: -3, sensitivity: -20, overload: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 2, ethPorts: 4 },
+      defaults: { name: 'Switch', role: 'coeur', txPower: -3, sensitivity: -20, overload: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 2, ethPorts: 4, connector: 'SC/APC' },
       props: [P.name,
         { key: 'role', label: 'Rôle', type: 'select', options: [['coeur', 'Cœur / NRO (émetteur)'], ['acces', 'Accès / client (récepteur)']] },
         { key: 'wavelength', label: 'Longueur d\'onde SFP', type: 'select', options: [1310, 1550, 850], unit: 'nm' },
@@ -262,7 +278,8 @@
         { key: 'sensitivity', label: 'Sensibilité récepteur', type: 'number', min: -35, max: -10, step: 0.5, unit: 'dBm' },
         { key: 'overload', label: 'Seuil de saturation', type: 'number', min: -10, max: 5, step: 0.5, unit: 'dBm' },
         { key: 'sfpPorts', label: 'Ports SFP (émission)', type: 'select', options: [1, 2, 4] },
-        { key: 'ethPorts', label: 'Ports RJ45', type: 'select', options: [0, 2, 4, 8] }],
+        { key: 'ethPorts', label: 'Ports RJ45', type: 'select', options: [0, 2, 4, 8] },
+        P.connector],
       inPorts: () => [{ kind: 'opt', label: 'SFP RX (uplink)' }],
       outPorts: p => optPorts(+p.sfpPorts, 'SFP TX').concat(ethPorts(+p.ethPorts, 'GE')),
       mapping: 'none', isSource: (d, i) => i < +d.props.sfpPorts
@@ -341,12 +358,13 @@
     bbu: {
       label: 'BBU : unité de bande de base (site mobile 4G / 5G)', short: 'BBU', cat: 'noeuds', color: '#b45309', emitter: true,
       desc: 'Équipement actif d\'un site radio. Il émet, sur ses modules SFP, le lien « fronthaul » (CPRI ou eCPRI) vers les têtes radio du pylône : une fibre par secteur, en point à point. Installée dans le shelter du site, ou regroupée dans un central (C-RAN).',
-      defaults: { name: 'BBU', txPower: -1, wavelength: 1310, sfpPorts: 3, interface: 'CPRI 10 Gbit/s' },
+      defaults: { name: 'BBU', txPower: -1, wavelength: 1310, sfpPorts: 3, interface: 'CPRI 10 Gbit/s', connector: 'LC/UPC' },
       props: [P.name,
         { key: 'interface', label: 'Interface fronthaul', type: 'select', options: ['CPRI 10 Gbit/s', 'eCPRI 25 Gbit/s'] },
         { key: 'txPower', label: 'Puissance d\'émission SFP', type: 'number', min: -10, max: 5, step: 0.5, unit: 'dBm' },
         { key: 'wavelength', label: 'Longueur d\'onde SFP', type: 'select', options: [1310, 1550], unit: 'nm' },
-        { key: 'sfpPorts', label: 'Ports SFP (secteurs)', type: 'select', options: [1, 3, 6] }],
+        { key: 'sfpPorts', label: 'Ports SFP (secteurs)', type: 'select', options: [1, 3, 6] },
+        P.connector],
       inPorts: () => [], outPorts: p => optPorts(+p.sfpPorts, 'SFP fronthaul'),
       mapping: 'none', isSource: () => true
     },
@@ -1283,7 +1301,7 @@
     let target = d.props.name, originLabel = originName;
     if (opts.reverse) {
       // Tir retour : l'OTDR est branché côté abonné ; le chemin est parcouru dans l'autre sens
-      if (end.kind !== 'end' || String(end.label).indexOf('Extrémité') !== 0) return { error: 'Tir retour impossible : la trace aller n\'atteint pas l\'extrémité (coupure ou fin anormale). Localisez d\'abord le défaut avec le tir aller.' };
+      if (end.kind !== 'end' || String(end.label).indexOf('Extrémité') !== 0) return { error: 'Tir retour impossible : la trace aller n\'atteint pas l\'extrémité (fin de trace anormale). Localisez d\'abord le défaut avec le tir aller.' };
       const P = end.pos, L0 = launch > 0 ? launch : 0;
       const inner = events.filter(e => !e.end && e.kind !== 'start' && !isLaunch(e));
       const rev = [{ pos: 0, loss: 0, reflective: true, labels: ['Connecteur de l\'OTDR'], kind: 'start', asym: 0 }];
@@ -1334,7 +1352,7 @@
     const numbered = events.map((e, i) => ({
       n: i + 1, pos: e.pos, loss: e.loss, reflective: e.reflective, end: !!e.end, kind: e.kind, parts: e.parts || [],
       label: e.labels.join(' + '),
-      type: e.end ? (e.kind && e.kind.startsWith('fault') ? 'Fin anormale (coupure)' : 'Fin de fibre') :
+      type: e.end ? (e.kind === 'fault-cut' ? 'Fin anormale (coupure)' : e.kind && e.kind.startsWith('fault') ? 'Fin anormale' : 'Fin de fibre') :
         e.kind === 'start' ? 'Départ' : e.kind === 'splitter' ? 'Coupleur' :
         (e.kind && e.kind.startsWith('fault-bend')) ? 'Perte non réflective (courbure)' :
         e.reflective ? 'Événement réflectif' : 'Événement non réflectif'
@@ -1469,7 +1487,7 @@
     ATTENUATION, SPLITTER_LOSS, JOINTS, FAULTS, CABLES, CATALOG, CONNECTORS, CATEGORIES, TERMINALS, MPO_GRADES, isReceiver, isEmitter,
     PROFILES, GPON_DOWN, GPON_UP, ACCESS_MODES, autoSerial,
     REF_SENSITIVITY, REF_OVERLOAD, WEAK_MARGIN, GPON_CLASSES, budgetOf, VFL_RANGE, ETH_MAX, BLD_HEADER,
-    connectorFamily, connectorColor, connectorFormat, bendLoss, faultLoss,
+    connectorFamily, connectorColor, connectorFormat, migrateConnectors, bendLoss, faultLoss,
     mduLevels, floorLabel, buildingRect, isRoom, ROOM_COLORS, deviceSize, portPos, assignParents, DEV_W, portsOf, fmt, fmtLen, attFor, classify,
     Engine, otdrShot, otdrBidir, vflInject, RECETTE_SEUILS, recetteVerdict, recetteRows
   };

@@ -96,6 +96,7 @@
     const safeId = v => (typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : null);
     const num = v => (isFinite(+v) ? +v : 0);
     const remap = new Map();
+    const sansConnecteur = new Set();  // fichiers antérieurs à la 1.1.1 : voir P.migrateConnectors
     for (const d of (topo && topo.devices) || []) {
       const def = CATALOG[d.type];
       if (!def) continue;
@@ -106,6 +107,7 @@
       // Champs numériques du catalogue (props et configuration) : toujours des nombres
       for (const f of [].concat(def.props || [], def.config || [])) if (f && f.type === 'number' && f.key in nd.props) nd.props[f.key] = num(nd.props[f.key]);
       if (nd.type === 'ont' && !nd.props.sn) nd.props.sn = P.autoSerial(nd.id);
+      if ('connector' in def.defaults && !(d.props && P.CONNECTORS.includes(d.props.connector))) sansConnecteur.add(nd.id);
       if (def.container) {
         nd.w = +d.w || (d.type === 'bld_mdu' ? 620 : d.type === 'local' ? 220 : 360);
         if (d.type === 'bld_mdu') nd.floorPx = +d.floorPx || 170; else nd.h = +d.h || (d.type === 'local' ? 120 : 230);
@@ -132,6 +134,7 @@
       if (!nl.fault) delete nl.fault;
       t.links.push(nl);
     }
+    P.migrateConnectors(t, sansConnecteur);
     sanitizeLinks(t);
     return t;
   }
@@ -1301,7 +1304,7 @@
     const sens = E.sensOf(d, res);
     const pw = E.power(res);
     const shownLoss = hiddenFault ? null : total;
-    h += `<table class="kv summary"><tr><td>Σ pertes${res.lost ? ' (avant coupure)' : ''}</td><td class="num">${shownLoss === null ? '?' : fmt(shownLoss, 2) + ' dB'}</td></tr>
+    h += `<table class="kv summary"><tr><td>Σ pertes${res.lost ? ' (avant l\'interruption)' : ''}</td><td class="num">${shownLoss === null ? '?' : fmt(shownLoss, 2) + ' dB'}</td></tr>
       <tr><td>Longueur optique totale</td><td class="num">${fmtLen(Math.round(res.length * 10) / 10)}</td></tr>`;
     if (!res.dark) {
       h += `<tr><td>${recette ? 'Puissance calculée' : 'Puissance reçue'}</td><td class="num"><b>${res.lost ? 'LOS' : hiddenFault ? '→ mesurer' : dbm(pw)}</b></td></tr>
@@ -1324,7 +1327,7 @@
     if (res.lost) {
       const cause = res.segments[res.lostAt];
       const cache = cause.items.some(it => !isFinite(it.loss) && it.hidden);
-      h += `<div class="alert err">Signal interrompu : ${cache ? 'aucune lumière ne parvient au récepteur (utilisez les instruments pour localiser la coupure)' : esc(cause.label)}.</div>`;
+      h += `<div class="alert err">Signal interrompu : ${cache ? 'aucune lumière ne parvient au récepteur (utilisez les instruments pour localiser le défaut)' : esc(cause.label)}.</div>`;
     }
     return h;
   }

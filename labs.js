@@ -222,10 +222,10 @@
     const t = new Topo();
     const b = t.dev('bld_simple', 40, 120, { name: 'Lycée — Bâtiment A', kind: 'Bureau RDC', gaineLength: 0 }, { w: 420, h: 300 });
     const b2 = t.dev('bld_simple', 820, 120, { name: 'Lycée — Bâtiment B', kind: 'Bureau RDC', gaineLength: 0 }, { w: 420, h: 300 });
-    const sw = t.dev('switch', 80, 220, { name: 'Switch cœur A', role: 'coeur', wavelength: 850, fiberMode: 'Multimode (MM)', txPower: -5, sfpPorts: 1, ethPorts: 2 });
+    const sw = t.dev('switch', 80, 220, { name: 'Switch cœur A', role: 'coeur', wavelength: 850, fiberMode: 'Multimode (MM)', txPower: -5, sfpPorts: 1, ethPorts: 2, connector: 'LC/UPC' });
     const odfA = t.dev('odf_int', 270, 200, { name: 'ODF A', connector: 'LC/UPC' });
     const odfB = t.dev('odf_int', 860, 200, { name: 'ODF B', connector: 'LC/UPC' });
-    const swB = t.dev('switch', 1060, 220, { name: 'Switch B', role: 'acces', wavelength: 850, fiberMode: 'Multimode (MM)', txPower: -5, sensitivity: -17, overload: -1, sfpPorts: 1, ethPorts: 2 });
+    const swB = t.dev('switch', 1060, 220, { name: 'Switch B', role: 'acces', wavelength: 850, fiberMode: 'Multimode (MM)', txPower: -5, sensitivity: -17, overload: -1, sfpPorts: 1, ethPorts: 2, connector: 'LC/UPC' });
     const pc = t.dev('pc', 1060, 330, { name: 'Salle info B' });
     t.link('patch', sw, 0, odfA, 0, { length: 2, connector: 'LC/UPC' });
     t.link('om3', odfA, 0, odfB, 0, { length: 250, jointA: 'fusion', jointB: 'fusion' });
@@ -244,11 +244,11 @@
   /** TP 13 — Fibre vers les nœuds actifs : site mobile (backhaul + fronthaul FTTA) et armoire de rue. */
   function tp13(full) {
     const t = new Topo();
-    const agg = t.dev('switch', 40, 250, { name: 'Switch d\'agrégation (central)', role: 'coeur', txPower: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 2, ethPorts: 0 });
+    const agg = t.dev('switch', 40, 250, { name: 'Switch d\'agrégation (central)', role: 'coeur', txPower: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 2, ethPorts: 0, connector: 'LC/UPC' });
     const odfC = t.dev('odf', 260, 225, { name: 'ODF du central', ports: 12, connector: 'LC/UPC' });
     const sh = t.dev('bld_simple', 600, 90, { name: 'Site radio P27 — shelter', kind: 'Shelter de site radio', gaineLength: 5 }, { w: 600, h: 430 });
     const odfS = t.dev('odf_int', 630, 170, { name: 'ODF du shelter', ports: 12, connector: 'LC/UPC' });
-    const csr = t.dev('switch', 860, 170, { name: 'Routeur de site (CSR)', role: 'acces', txPower: -3, sensitivity: -14.4, overload: 0.5, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 1, ethPorts: 2 });
+    const csr = t.dev('switch', 860, 170, { name: 'Routeur de site (CSR)', role: 'acces', txPower: -3, sensitivity: -14.4, overload: 0.5, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 1, ethPorts: 2, connector: 'LC/UPC' });
     const bbu = t.dev('bbu', 640, 340, { name: 'BBU du site', txPower: -1, wavelength: 1310, sfpPorts: 3 });
     const pt = [], rrh = [];
     for (let k = 0; k < 3; k++) {
@@ -292,10 +292,10 @@
   function tp14(full) {
     const t = new Topo();
     const dc = t.dev('bld_simple', 30, 100, { name: 'Datacenter — salle informatique', kind: 'Salle informatique / datacenter', gaineLength: 0 }, { w: 1540, h: 420 });
-    const spine = t.dev('switch', 70, 200, { name: 'Switch spine A1', role: 'coeur', txPower: -2.5, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 2, ethPorts: 0 });
+    const spine = t.dev('switch', 70, 200, { name: 'Switch spine A1', role: 'coeur', txPower: -2.5, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 2, ethPorts: 0, connector: 'LC/UPC' });
     const casA = t.dev('mpo_cassette', 280, 190, { name: 'Cassette A1', side: 'lc-mpo', grade: 'faible' });
     const casB = t.dev('mpo_cassette', 570, 190, { name: 'Cassette B4 (spine)', side: 'mpo-lc', grade: 'faible' });
-    const leaf = t.dev('switch', 780, 200, { name: 'Switch leaf B4', role: 'acces', txPower: -2.5, sensitivity: -9.9, overload: -1, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 2, ethPorts: 0 });
+    const leaf = t.dev('switch', 780, 200, { name: 'Switch leaf B4', role: 'acces', txPower: -2.5, sensitivity: -9.9, overload: -1, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 2, ethPorts: 0, connector: 'LC/UPC' });
     const casC = t.dev('mpo_cassette', 990, 190, { name: 'Cassette B4 (serveurs)', side: 'lc-mpo', grade: 'standard' });
     const casD = t.dev('mpo_cassette', 1210, 190, { name: 'Cassette C2', side: 'mpo-lc', grade: 'standard' });
     const s1 = t.dev('server', 1410, 190, { name: 'Serveur C2-01' });
@@ -318,8 +318,8 @@
     const t = new Topo();
     const u = t.dev('bld_simple', 30, 90, { name: 'Usine — bâtiment principal', kind: 'Usine / atelier', gaineLength: 0 }, { w: 900, h: 560 });
     const ab = t.dev('bld_simple', 1080, 90, { name: 'Atelier B — assemblage', kind: 'Usine / atelier', gaineLength: 10 }, { w: 520, h: 560 });
-    const swS = t.dev('switch', 60, 170, { name: 'Switch de cœur (SM)', role: 'coeur', txPower: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 1, ethPorts: 0 });
-    const swM = t.dev('switch', 60, 330, { name: 'Switch de cœur (MM)', role: 'coeur', txPower: -5, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 1, ethPorts: 0 });
+    const swS = t.dev('switch', 60, 170, { name: 'Switch de cœur (SM)', role: 'coeur', txPower: -3, wavelength: 1310, fiberMode: 'Monomode (SM)', sfpPorts: 1, ethPorts: 0, connector: 'LC/UPC' });
+    const swM = t.dev('switch', 60, 330, { name: 'Switch de cœur (MM)', role: 'coeur', txPower: -5, wavelength: 850, fiberMode: 'Multimode (MM)', sfpPorts: 1, ethPorts: 0, connector: 'LC/UPC' });
     const odfL = t.dev('odf_int', 250, 200, { name: 'ODF local technique', ports: 12, connector: 'LC/UPC' });
     const odfA = t.dev('odf_int', 560, 360, { name: 'ODF atelier A', ports: 12, connector: 'LC/UPC' });
     const swA = t.dev('switch_ind', 740, 360, { name: 'Switch atelier A', fiberMode: 'Multimode (MM)', sensitivity: -17, overload: -1, ethPorts: 4, indice: 'IP40' });
