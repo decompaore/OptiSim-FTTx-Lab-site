@@ -662,7 +662,7 @@
   /* ------------------------------------------------------------------ */
   const DOCS = [
     { id: 'start', group: 'Guide de l\'utilisateur', title: 'Prise en main de l\'interface', html: `
-<p><b>OptiSim FTTx Lab</b> est un laboratoire virtuel de réseaux fibre optique, conçu par <b>Hassami COMPAORE</b>, du <b>Bac Pro Télécommunications</b> au <b>cycle d'ingénieur</b> (Licence, Master). Chaque TP indique les niveaux visés ; les questions « Pour aller plus loin » s'adressent à la Licence, au Master et au cycle d'ingénieur. Un <a href="#" data-doc-link="cours-intro">cours complet de fibre optique</a> (optique, fibre, FTTx, technologies) accompagne les TP. L'écran est organisé en 4 zones :</p>
+<p><b>OptiSim FTTx Lab</b> est un laboratoire virtuel de réseaux fibre optique, développé par <b>Hassami COMPAORE</b>, du <b>Bac Pro Télécommunications</b> au <b>cycle d'ingénieur</b> (Licence, Master). Chaque TP indique les niveaux visés ; les questions « Pour aller plus loin » s'adressent à la Licence, au Master et au cycle d'ingénieur. Un <a href="#" data-doc-link="cours-intro">cours complet de fibre optique</a> (optique, fibre, FTTx, technologies) accompagne les TP. L'écran est organisé en 4 zones :</p>
 <ol>
 <li><b>Barre supérieure</b> : Nouveau / Ouvrir / Sauvegarder (fichier JSON), choix du <b>mode</b>, bibliothèque <b>Exemples &amp; TP</b>, <b>Documentation</b>, annulation et thème clair/sombre.</li>
 <li><b>Boîte à outils (gauche)</b> : équipements classés par catégorie, câbles et instruments de mesure.</li>
