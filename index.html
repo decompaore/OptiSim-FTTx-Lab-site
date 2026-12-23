@@ -3,11 +3,13 @@
 <html lang="fr" data-theme="dark">
 <head>
   <meta charset="utf-8">
+  <!-- Sécurité : l'application n'a besoin d'aucun accès réseau ; un script injecté ne pourrait rien envoyer par fetch / XHR. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OptiSim FTTx Lab</title>
   <meta name="author" content="Hassami COMPAORE">
   <meta name="description" content="Simulateur pédagogique de réseaux fibre optique FTTH / FTTB / FTTO — du Bac Pro au cycle d'ingénieur (Licence, Master)">
-  <link rel="stylesheet" href="style.css?v=8c3fa8c2f1">
+  <link rel="stylesheet" href="style.css?v=e976929462">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Cpath d='M4 22 C12 22 12 10 20 10 S28 16 28 16' stroke='%2322c55e' stroke-width='3' fill='none'/%3E%3Ccircle cx='4' cy='22' r='3' fill='%23eab308'/%3E%3C/svg%3E">
 </head>
 <body class="mode-design">
@@ -47,8 +49,7 @@
     <div class="tb-group">
       <button class="btn primary" id="btnLabs">Exemples &amp; TP</button>
       <button class="btn" id="btnPasserExam" title="Passer un examen : choisir le sujet donné par l'enseignant, s'identifier, commencer" hidden>🎓 Passer un examen</button>
-      
-      <button class="btn" id="btnDocs">Documentation</button>
+            <button class="btn" id="btnDocs">Documentation</button>
       <button class="btn icon" id="btnTheme" title="Thème clair / sombre" aria-label="Changer de thème">◐</button>
     </div>
   </header>
@@ -132,14 +133,14 @@
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="edition.js?v=3efcac0d30"></script>
-  <script src="physics.js?v=8ddff81fb8"></script>
+  <script src="edition.js?v=cadb9415c4"></script>
+  <script src="physics.js?v=ac261172a8"></script>
   <script src="signal.js?v=d6e67ea068"></script>
   <script src="services.js?v=b17e6e95a7"></script>
   <script src="examen.js?v=ac9926476f"></script>
   
-  <script src="cours.js?v=733658a30f"></script>
-  <script src="labs.js?v=21eaae6e15"></script>
-  <script src="app.js?v=db9c79922c"></script>
+    <script src="cours.js?v=733658a30f"></script>
+  <script src="labs.js?v=4062613052"></script>
+  <script src="app.js?v=2b59058be7"></script>
 </body>
 </html>

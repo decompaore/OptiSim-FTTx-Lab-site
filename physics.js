@@ -460,7 +460,7 @@
       defaults: { name: 'Immeuble', usage: 'Résidentiel', floors: 3, basement: true, floorHeight: 3 },
       props: [P.name,
         { key: 'usage', label: 'Usage', type: 'select', options: ['Résidentiel', 'Bureaux'] },
-        { key: 'floors', label: 'Nombre d\'étages (R+N)', type: 'number', min: 1, max: 12, step: 1 },
+        { key: 'floors', label: 'Nombre d\'étages (R+N)', type: 'number', min: 1, max: 30, step: 1 },
         { key: 'basement', label: 'Sous-sol', type: 'checkbox' },
         { key: 'floorHeight', label: 'Hauteur d\'étage', type: 'number', min: 2.5, max: 5, step: 0.1, unit: 'm' }],
       inPorts: () => [], outPorts: () => [], mapping: 'none'

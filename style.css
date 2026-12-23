@@ -576,3 +576,14 @@ a.sb-author:hover { text-decoration: underline; }
 .doc details.quiz p { margin: 6px 0 0; color: var(--muted); }
 .doc .pratique { border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 14px; font-size: 12.5px; }
 .doc .doc-print { justify-content: flex-end; gap: 6px; margin-bottom: 4px; }
+/* Édition bureau d'études : réglages complémentaires du dossier technique */
+.pro-ds { border: 1px solid var(--border, #c4ccd6); border-radius: 6px; padding: 6px 10px; margin: 6px 0 10px; }
+.pro-ds .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pro-ds details { margin-top: 6px; }
+.pro-ds table.mini { border-collapse: collapse; width: 100%; font-size: 12px; }
+.pro-ds table.mini td, .pro-ds table.mini th { border-bottom: 1px solid var(--border, #c4ccd6); padding: 2px 4px; text-align: left; vertical-align: middle; }
+/* Édition bureau d'études : contenus pédagogiques masqués (TP, examens, simulation de pannes) */
+body.ed-bureau-etudes #btnExam, body.ed-bureau-etudes #btnPasserExam, body.ed-bureau-etudes #modeSwitch [data-mode="fault"],
+body.ed-bureau-etudes .fault-only, body.ed-bureau-etudes #tpPanel { display: none !important; }
+.pro-ds #dsMesList { max-height: 260px; overflow: auto; }
+body:not(.ed-bureau-etudes) .pro-only { display: none; }

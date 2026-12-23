@@ -198,6 +198,48 @@
     return j;
   }
 
+  /**
+   * Immeuble R+5 de 20 logements (4 par étage), cas d'étude du dossier technique :
+   * SRO extérieur à coupleur 1:32, PMI en sous-sol sans coupleur, colonne montante
+   * 24 FO en piquage (PBO d'étage de 6 sorties), branchements palier LSZH vers chaque PTO.
+   */
+  function exImmeubleR5() {
+    const t = new Topo();
+    const olt = t.dev('olt', 30, 1030, { name: 'OLT NRO', txPower: 4, wavelength: 1490 });
+    const odf = t.dev('odf', 200, 1000, { name: 'ODF NRO' });
+    const sro = t.dev('sro', 370, 990, { name: 'SRO Les Acacias', splitter: '1:32', outPorts: 32 });
+    const b = t.dev('bld_mdu', 540, 40, { name: 'Résidence Les Acacias (R+5)', usage: 'Résidentiel', floors: 5, basement: true, floorHeight: 3 }, { w: 1500, floorPx: 170 });
+    const pmi = t.inFloor(b, -1, 'pmi', 36, { name: 'PMI sous-sol', splitter: 'none', outPorts: 12 });
+    t.link('patch', olt, 0, odf, 0, { length: 2 });
+    t.link('smf', odf, 0, sro, 0, { length: 1500, fibers: 48 });
+    t.link('smf', sro, 0, pmi, 0, { length: 300, fibers: 24 });
+    let amont = pmi;
+    const pto = {};
+    for (let f = 1; f <= 5; f++) {
+      const pbo = t.inFloor(b, f, 'pbo_int', 36, { name: `PBO étage ${f}`, capacity: 6 });
+      t.link('riser', amont, 0, pbo, 0, f === 1 ? { jointA: 'fusion', jointB: 'none', fibers: 24 } : { jointA: 'none', jointB: 'none', fibers: 24 });
+      for (let k = 1; k <= 4; k++) {
+        const nom = `${f}0${k}`;
+        pto[nom] = t.inFloor(b, f, 'pto', 330 + (k - 1) * 290 + 24, { name: `PTO Appt ${nom}` });
+        t.link('lszh', pbo, k, pto[nom], 0, { length: 8 + 4 * k });
+      }
+      amont = pbo;
+    }
+    // Deux abonnés déjà raccordés : le plus proche et le plus éloigné du PMI
+    for (const nom of ['101', '504']) {
+      const ont = t.inFloor(b, +nom[0], 'ont', 330 + (+nom[2] - 1) * 290 + 152, { name: `ONT Appt ${nom}` });
+      t.link('patch', pto[nom], 0, ont, 0, { length: 2 });
+    }
+    t.room(b, 'Local technique', 'Local technique', 20, 300, { floor: -1 });
+    t.room(b, 'Caves', 'Parties communes', 330, 1160, { floor: -1 });
+    t.room(b, 'Hall d\'entrée', 'Parties communes', 20, 1470, { floor: 0 });
+    for (let f = 1; f <= 5; f++) {
+      t.room(b, 'Palier', 'Parties communes', 20, 300, { floor: f });
+      for (let k = 1; k <= 4; k++) t.room(b, `Appt ${f}0${k}`, 'Logement', 330 + (k - 1) * 290, 280, { floor: f });
+    }
+    return t.json();
+  }
+
   function exFTTB() {
     const t = new Topo();
     const olt = t.dev('olt', 30, 760, { name: 'OLT NRO' });
@@ -654,6 +696,7 @@
     { id: 'ex-ftth', title: 'Démo complète : villa FTTH en service', desc: 'Topologie du TP 2 entièrement câblée.', topology: () => tp2(true) },
     { id: 'ex-services', title: 'Exemple Services : FTTH triple play configuré', desc: 'Routeur de collecte (PPPoE), OLT avec ONT autorisée, Box et 3 appareils : Internet, TV et Téléphonie en service. Explorez l\'onglet « Configuration », puis introduisez une erreur (VLAN, mot de passe, DHCP…) pour voir le diagnostic.', topology: () => tp10(true) },
     { id: 'ex-usine', title: 'Exemple Industrie : dorsale fibre d\'une usine', desc: 'Local technique, dorsale multimode OM3 vers l\'atelier A (même bâtiment) et monomode vers l\'atelier B (800 m), switchs industriels sur rail DIN et automates.', topology: exUsine },
+    { id: 'ex-immeuble-r5', title: 'Exemple Étude : immeuble R+5 de 20 logements', desc: 'SRO à coupleur 1:32, PMI en sous-sol, colonne montante 24 FO en piquage, un PBO de 6 sorties par étage et 4 logements par palier. Deux abonnés raccordés (Appt 101 et 504). Cas d\'étude du dossier technique : bilans du logement le plus éloigné, métrés, plan de câblage.', topology: exImmeubleR5 },
     { id: 'ex-aon', title: 'Exemple Services : Active Ethernet (AON) entreprise', desc: 'Switch AON relié au routeur de collecte, fibre dédiée sur le port SFP 3, routeur d\'entreprise et adressage IP statique.', topology: () => tp11(true) }
   ];
 
@@ -696,7 +739,7 @@
 <h4>Bâtiment simple</h4>
 <p>Villa, pavillon, boutique ou bureau de plain-pied. Paramètre clé : <b>longueur de gaine intérieure</b> (du point d'adduction PA jusqu'à la PTO). Tout câble optique entrant depuis l'extérieur reçoit automatiquement cette longueur supplémentaire dans le bilan.</p>
 <h4>Immeuble multi-niveaux (R+N)</h4>
-<ul><li>Réglez le nombre d'étages (R+1 à R+12), la présence d'un sous-sol et la <b>hauteur d'étage</b> (3 m par défaut).</li>
+<ul><li>Réglez le nombre d'étages (R+1 à R+30), la présence d'un sous-sol et la <b>hauteur d'étage</b> (3 m par défaut).</li>
 <li>Le bâtiment est découpé en bandes horizontales (Sous-sol, RDC, Étage 1…). La bande verticale en pointillés représente la <b>gaine technique</b> (colonne montante).</li>
 <li>Déposez les équipements dans l'étage voulu : l'inspecteur affiche l'étage détecté.</li>
 <li>Redimensionnez un bâtiment à la souris : sélectionnez-le, puis tirez l'une des poignées carrées (coins et côtés). Pour un immeuble, le bas règle la hauteur des étages. Déplacer un bâtiment déplace tout son contenu.</li></ul>

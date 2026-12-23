@@ -12,7 +12,9 @@
   const X = window.OptiExam;
   /** Version enseignant (complète) ou élève (paquet sans corrigés ni outils de pannes). */
   const TEACHER = !window.OptiEdition || window.OptiEdition.role !== 'eleve';
-  /** Signature des documents imprimés (edition.js). */
+  /** Édition bureau d'études (paquet professionnel) : contenus pédagogiques masqués (TP, examens, pannes, livrets). */
+  let PRO = false;
+    /** Signature des documents imprimés (edition.js). */
   const SIGNATURE = (window.OptiEdition && window.OptiEdition.auteur && window.OptiEdition.auteur.signature) || 'Hassami COMPAORE · decompaore@gmail.com · Tél. / WhatsApp : +226 79 00 03 04';
   const clone = o => JSON.parse(JSON.stringify(o));
   const { CATALOG, CABLES, JOINTS, FAULTS, CATEGORIES, fmt, fmtLen, portsOf, deviceSize, portPos, buildingRect, mduLevels } = P;
@@ -27,6 +29,12 @@
   const uid = p => `${p}-${Date.now().toString(36)}${(++uidN).toString(36)}`;
   const dbm = v => (v === null || v === undefined || !isFinite(v)) ? '—' : (v > 0 ? '+' : '') + fmt(v) + ' dBm';
   const STORE_KEY = 'optisim-fttx-autosave';
+  /**
+   * Plan de fond à l'échelle (édition bureau d'études) : points d'accroche, remplacés dans un bloc @pro.
+   * svg() : calque dessiné sous les bâtiments ; charger(src, t) : lecture d'un fichier ; exporter(data) : ajout de l'image
+   * au fichier enregistré ; rect() : emprise sur le canevas (export du schéma).
+   */
+  const PLAN = { svg: () => '', charger: () => {}, exporter: () => {}, rect: () => null };
   const EXAM_KEY = 'optisim-fttx-examen-' + (TEACHER ? 'enseignant' : 'eleve'); // examen en cours (propre à chaque version)
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -87,10 +95,37 @@
     const tirs = Array.isArray(r && r.tirs) ? r.tirs.filter(x => x && x.cible && Array.isArray(x.events)).slice(-60) : [];
     return { actif: !!(r && r.actif), graine: +(r && r.graine) || 1, seuils: Object.assign({}, P.RECETTE_SEUILS, (r && r.seuils) || {}), mesures, tirs };
   }
+  /**
+   * Informations du projet (dossier technique) = donnée non sûre : seuls les champs connus sont gardés,
+   * avec leur type (chaînes tronquées, nombres finis, listes de clés). Les mesures sont en plus normalisées par l'édition bureau d'études.
+   */
+  function normProjet(p) {
+    const s = (v, max = 200) => (v === undefined || v === null ? undefined : String(v).slice(0, max));
+    const cles = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[\w-]{1,30}$/.test(x)).slice(0, 40) : undefined);
+    const nombres = v => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k, x]) => /^[\w-]{1,40}$/.test(k) && x !== '' && x !== null && isFinite(+x)).slice(0, 200).map(([k, x]) => [k, +x])) : undefined);
+    const o = {};
+    ['nom', 'site', 'client', 'auteur', 'version', 'bureau', 'ingenieur', 'verificateur', 'reference', 'devise', 'codeCouleur'].forEach(k => { if (p[k] !== undefined) o[k] = s(p[k]); });
+    if (p.notes !== undefined) o.notes = s(p.notes, 5000);
+    if (cles(p.sections)) o.sections = cles(p.sections);
+    if (cles(p.sectionsPro)) o.sectionsPro = cles(p.sectionsPro);
+    if (+p.parTube === 6 || +p.parTube === 12) o.parTube = +p.parTube;
+    if (nombres(p.regles)) o.regles = nombres(p.regles);
+    if (nombres(p.prix)) o.prix = nombres(p.prix);
+    if (p.profil && typeof p.profil === 'object') {
+      const src = p.profil.sources && typeof p.profil.sources === 'object' ? p.profil.sources : {};
+      o.profil = { nom: s(p.profil.nom, 80) || 'Profil', version: s(p.profil.version, 20) || '', regles: nombres(p.profil.regles) || {},
+        sources: Object.fromEntries(Object.entries(src).filter(([k]) => /^[\w-]{1,40}$/.test(k)).slice(0, 200).map(([k, v]) => [k, s(v)])) };
+    }
+    if (Array.isArray(p.mesures)) {
+      o.mesures = p.mesures.slice(0, 2000);
+          }
+    return o;
+  }
   function normalize(topo) {
     const t = { devices: [], links: [] };
     if (topo && topo.recette) t.recette = normRecette(topo.recette);
-    if (topo && topo.projet && typeof topo.projet === 'object') t.projet = Object.assign({}, topo.projet);
+    if (topo && topo.projet && typeof topo.projet === 'object') t.projet = normProjet(topo.projet);
+    PLAN.charger(topo, t);
     // Fichier chargé = donnée non sûre : identifiants limités à [A-Za-z0-9_-], valeurs numériques forcées
     // (ils sont injectés dans des attributs HTML/SVG sans échappement).
     const safeId = v => (typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : null);
@@ -248,7 +283,7 @@
     const blds = S.topo.devices.filter(d => isContainer(d) && !isRoom(d)).concat(S.topo.devices.filter(isRoom));
     const devs = S.topo.devices.filter(d => !isContainer(d));
     roomObstacles = blds.some(isRoom) ? labelObstacles() : [];
-    layerB.innerHTML = blds.map(b => isRoom(b) ? roomSVG(b) : bldSVG(b)).join('');
+    layerB.innerHTML = PLAN.svg() + blds.map(b => isRoom(b) ? roomSVG(b) : bldSVG(b)).join('');
     layerL.innerHTML = S.topo.links.map(linkSVG).join('');
     layerD.innerHTML = devs.map(devSVG).join('') + selectionHandlesSVG();
     renderDecorations();
@@ -641,7 +676,7 @@
   svg.addEventListener('pointerdown', e => {
     if (e.button === 2) return;
     const w = toWorld(e.clientX, e.clientY);
-    const handle = e.target.closest('[data-handle]');
+        const handle = e.target.closest('[data-handle]');
     const devEl = e.target.closest('[data-dev]');
     const linkEl = e.target.closest('[data-link]');
 
@@ -870,6 +905,7 @@
   /* ------------------------------------------------------------------ */
   const MODE_LABELS = { design: 'Conception', test: 'Mesure / Test', fault: 'Simulation de pannes' };
   function setMode(m) {
+    if (PRO && m === 'fault') m = 'design';
     S.mode = m;
     document.body.className = document.body.className.replace(/mode-\w+/, 'mode-' + m);
     $$('#modeSwitch button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
@@ -1186,7 +1222,7 @@
     const autoOK = li.auto;
     h += `<label>Longueur ${l.autoLength && autoOK ? '(calculée)' : ''}<div class="inline"><input type="number" data-lk="length" min="0" step="any" value="${l.autoLength && autoOK ? li.base : l.length}" ${l.autoLength && autoOK ? 'disabled' : ''}><span class="unit">m</span></div></label>`;
     if (l.type === 'riser' || l.type === 'lszh') h += `<label class="check"><input type="checkbox" data-lk="autoLength" ${l.autoLength ? 'checked' : ''}> Longueur auto (étages)</label>`;
-    if (c.kind === 'opt') {
+        if (c.kind === 'opt') {
       const jo = v => Object.entries(JOINTS).map(([k, j]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(j.label)}</option>`).join('');
       h += `<label>Raccordement amont<select data-lk="jointA">${jo(l.jointA)}</select></label><label>Raccordement aval<select data-lk="jointB">${jo(l.jointB)}</select></label>`;
       if (l.type === 'patch') h += `<label>Connecteurs<select data-lk="connector">${P.CONNECTORS.map(x => `<option ${x === l.connector ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Type<select data-lk="duplex">${['Simplex', 'Duplex'].map(x => `<option ${x === l.duplex ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
@@ -1776,7 +1812,7 @@
     const obj = sel ? (sel.kind === 'dev' ? devById(sel.id) : linkById(sel.id)) : null;
     switch (act) {
       case 'delete': return deleteSelection();
-      case 'bilan': S.tab = 'bilan'; return renderInspector();
+            case 'bilan': S.tab = 'bilan'; return renderInspector();
       case 'labs': return openLabs();
       case 'exam-consignes': return showConsignes();
       case 'exam-rendre': return submitCopy();
@@ -1938,8 +1974,9 @@
   let labSel = 'tp1';
   function openLabs(id) {
     if (id) labSel = id;
-    const list = L.LABS.map(l => `<button class="lab-item ${l.id === labSel ? 'active' : ''}" data-lab="${l.id}"><span class="num">TP ${l.num}</span><b>${esc(l.title)}</b><small>${esc(l.archi)} · ${esc(l.level)} · ${esc(l.duration)}${l.public ? ' · ' + esc(l.public) : ''}</small></button>`).join('')
-      + '<div class="lab-sep">Exemples</div>'
+    if (PRO && !L.EXAMPLES.some(x => x.id === labSel)) labSel = (L.EXAMPLES.find(x => /immeuble-r5/.test(x.id)) || L.EXAMPLES[0]).id;
+    const list = (PRO ? [] : L.LABS).map(l => `<button class="lab-item ${l.id === labSel ? 'active' : ''}" data-lab="${l.id}"><span class="num">TP ${l.num}</span><b>${esc(l.title)}</b><small>${esc(l.archi)} · ${esc(l.level)} · ${esc(l.duration)}${l.public ? ' · ' + esc(l.public) : ''}</small></button>`).join('')
+      + (PRO ? '' : '<div class="lab-sep">Exemples</div>')
       + L.EXAMPLES.map(x => `<button class="lab-item ${x.id === labSel ? 'active' : ''}" data-lab="${x.id}"><b>${esc(x.title)}</b></button>`).join('');
     let detail;
     const lab = L.LABS.find(l => l.id === labSel);
@@ -1955,7 +1992,7 @@
       const ex = L.EXAMPLES.find(x => x.id === labSel);
       detail = `<h2>${esc(ex.title)}</h2><p>${esc(ex.desc)}</p><div class="lab-actions"><button class="btn primary" data-load-ex="${ex.id}">Charger l'exemple</button></div>`;
     }
-    openModal('Exemples & Travaux Pratiques', `<div class="split"><nav class="lab-list">${list}</nav><article class="lab-detail">${detail}</article></div>`, [], 'wide');
+    openModal(PRO ? 'Exemples de projets' : 'Exemples & Travaux Pratiques', `<div class="split"><nav class="lab-list">${list}</nav><article class="lab-detail">${detail}</article></div>`, [], 'wide');
     $$('[data-lab]').forEach(b => b.addEventListener('click', () => openLabs(b.dataset.lab)));
     $$('[data-load]').forEach(b => b.addEventListener('click', () => loadLab(b.dataset.load, false)));
     
@@ -2003,9 +2040,12 @@
   function openDocs(id) {
     if (id) docSel = id;
     const groups = {};
-    L.DOCS.forEach(d => { (groups[d.group] = groups[d.group] || []).push(d); });
+    const DOCS_PRO_MASQUES = ['exam', 'faults', 'print'];
+    const docs = PRO ? L.DOCS.filter(d => !DOCS_PRO_MASQUES.includes(d.id)) : L.DOCS;
+    if (!docs.some(d => d.id === docSel)) docSel = 'start';
+    docs.forEach(d => { (groups[d.group] = groups[d.group] || []).push(d); });
     const nav = Object.entries(groups).map(([g, items]) => `<div class="lab-sep">${esc(g)}</div>` + items.map(d => `<button class="lab-item ${d.id === docSel ? 'active' : ''}" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join('')).join('');
-    const doc = L.DOCS.find(d => d.id === docSel);
+    const doc = docs.find(d => d.id === docSel);
     const impr = doc.cours ? `<div class="row doc-print"><span class="muted small">Imprimer :</span><button class="btn small" data-print="chap">ce chapitre</button><button class="btn small" data-print="partie">cette partie</button><button class="btn small" data-print="tout">tout le cours</button></div>` : '';
     openModal('Documentation — Guide de l\'utilisateur & Cours FTTx', `<div class="split"><nav class="lab-list">${nav}</nav><article class="lab-detail doc">${impr}<h2>${esc(doc.title)}</h2>${doc.html}</article></div>`, [], 'wide');
     $$('[data-doc]').forEach(b => b.addEventListener('click', () => openDocs(b.dataset.doc)));
@@ -2048,6 +2088,7 @@
     const data = { app: 'OptiSim FTTx Lab', author: 'Hassami COMPAORE', version: 1, savedAt: new Date().toISOString(), view: S.view, devices: S.topo.devices, links: S.topo.links };
     if (S.topo.recette) data.recette = S.topo.recette;
     if (S.topo.projet) data.projet = S.topo.projet;
+    PLAN.exporter(data);
     download(JSON.stringify(data, null, 2), `topologie-optisim-${new Date().toISOString().slice(0, 10)}.json`);
     toast('Topologie exportée en JSON.', 'ok');
   }
@@ -2271,7 +2312,7 @@
     else if (S.tool && S.tool.kind === 'vfl') hint = 'VFL : cliquez sur l\'équipement où injecter la lumière rouge';
     else if (S.mode === 'fault') hint = TEACHER && !S.exam ? 'Sélectionnez un câble ou un équipement pour injecter / réparer une panne (pannes de configuration : onglet Configuration)' : 'Localisez le défaut par la mesure, sélectionnez l\'élément puis « Intervenir » (erreurs de configuration : onglet Configuration)';
     else if (S.mode === 'test') hint = 'Choisissez un instrument de mesure dans la boîte à outils';
-    else hint = 'Glissez des équipements · choisissez un câble pour relier · molette = zoom · glisser le fond = déplacer';
+        else hint = 'Glissez des équipements · choisissez un câble pour relier · molette = zoom · glisser le fond = déplacer';
     $('#sbHint').textContent = hint;
     const n = S.topo.devices.filter(d => !isContainer(d)).length;
     $('#sbInfo').textContent = `${n} équipement(s) · ${S.topo.links.length} câble(s) · zoom ${Math.round(S.view.k * 100)} %`;
@@ -2408,13 +2449,14 @@
   /* ------------------------------------------------------------------ */
   /*  Démarrage                                                           */
   /* ------------------------------------------------------------------ */
+  
   function init() {
     if (!TEACHER) {
       MODE_LABELS.fault = 'Dépannage';
       $('#modeSwitch [data-mode="fault"]').textContent = 'Dépannage';
     }
     $('#edition').textContent = TEACHER ? 'Version enseignant' : 'Version élève';
-    $('#edition').title = 'OptiSim FTTx Lab ' + ((window.OptiEdition && window.OptiEdition.numero) || '') + ' — du Bac Pro au cycle d\'ingénieur (Licence, Master) — ' + SIGNATURE;
+        $('#edition').title = 'OptiSim FTTx Lab ' + ((window.OptiEdition && window.OptiEdition.numero) || '') + ' — du Bac Pro au cycle d\'ingénieur (Licence, Master) — ' + SIGNATURE;
     document.body.classList.add(TEACHER ? 'ed-enseignant' : 'ed-eleve');
     const th = store.get('optisim-theme');
     if (th) document.documentElement.dataset.theme = th;
