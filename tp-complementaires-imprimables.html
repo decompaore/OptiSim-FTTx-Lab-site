@@ -85,7 +85,7 @@
   <div>
     <div style="display:flex;align-items:center;gap:14px">
       <svg viewBox="0 0 32 32" width="64" height="64" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220"/><path d="M4 22 C12 22 12 10 20 10 S28 16 28 16" stroke="#22c55e" stroke-width="3" fill="none"/><circle cx="4" cy="22" r="3" fill="#eab308"/><circle cx="28" cy="16" r="2.5" fill="#22c55e"/></svg>
-      <div><h1 style="font-size:28pt;margin:0">OptiSim FTTx Lab</h1><div style="font-size:14pt;color:var(--muted)">Travaux pratiques complémentaires — TP 6 à 9, 12 et 18</div></div>
+      <div><h1 style="font-size:28pt;margin:0">OptiSim FTTx Lab</h1><div style="font-size:14pt;color:var(--muted)">Travaux pratiques complémentaires — TP 6, 7, 9, 12 et 18</div></div>
     </div>
     <p style="margin-top:12mm;font-size:12pt">Ces TP prolongent les TP intégrés au simulateur. Ils entraînent l'élève à <b>construire seul</b> un réseau, à <b>dimensionner</b> une liaison, à <b>mesurer</b> comme un technicien et à <b>dépanner</b> méthodiquement. Toutes les valeurs des corrigés ont été calculées avec le moteur du simulateur.</p>
 
@@ -93,7 +93,7 @@
       <tr><th>TP</th><th>Sujet</th><th>Niveau</th><th>Durée</th><th>Point de départ</th></tr>
       <tr><td><b>6</b></td><td>Construire une liaison FTTH de A à Z</td><td>Découverte</td><td>1 h</td><td>Canevas vide</td></tr>
       <tr><td><b>7</b></td><td>Ingénierie : coupleur, distance, longueur d'onde, erreurs d'installation</td><td>Intermédiaire</td><td>1 h 30</td><td>Fichier du TP 6</td></tr>
-      <tr><td><b>8</b></td><td>Campagne de mesures dans un immeuble</td><td>Intermédiaire</td><td>1 h 30</td><td>TP 3 intégré (correction)</td></tr>
+      
       <tr><td><b>9</b></td><td>Dépannage sur sujet : fiche d'intervention</td><td>Avancé</td><td>2 h</td><td>Sujet de l'enseignant (réseau du TP 6)</td></tr>
       <tr><td><b>12</b></td><td>Dépannage des services : pannes de configuration sur sujet</td><td>Avancé</td><td>1 h 30</td><td>Exemple « FTTH triple play configuré » puis sujet de l'enseignant</td></tr>
       <tr><td><b>18</b></td><td>Portée d'une liaison : puissance, dispersion et taux d'erreur (onglet « Signal »)</td><td>Avancé</td><td>2 h</td><td>TP intégré 18 (à compléter)</td></tr>
@@ -231,54 +231,8 @@
 </section>
 
 <!-- ============================ TP 8 ============================ -->
-<section class="sheet">
-  <h2>TP 8 — Campagne de mesures dans un immeuble</h2>
-  <div class="meta"><span class="tag">Intermédiaire</span><span><b>Durée :</b> 1 h 30</span><span><b>Point de départ :</b> <span class="btnlike">Exemples &amp; TP</span> → TP 3 → <span class="btnlike">Charger la correction (câblage complet)</span></span></div>
-  <div class="ident">Nom : ....................................... Prénom : ....................................... Classe : ........ Date : ............</div>
+<!-- Version enseignant seulement : son point de départ, « Charger la correction (câblage complet) », n'existe pas dans la version élève. -->
 
-  <div class="box"><p><b>Situation professionnelle :</b> la Résidence Les Érables (R+3) vient d'être raccordée. Avant la mise en service, vous réalisez la <b>recette</b> : mesures de puissance à chaque point, tir OTDR et contrôle de continuité au VFL. Vos relevés seront joints au dossier de recette.</p></div>
-
-  <figure class="shot">
-    <img src="docs/captures/tutoriels/bibliotheque-tp.jpg" alt="Bibliothèque Exemples et Travaux Pratiques, TP 3 sélectionné, bouton Charger la correction (câblage complet)" style="max-height:78mm">
-    <figcaption>Point de départ : <b>Exemples &amp; TP</b> → TP 3 → « Charger la correction (câblage complet) ».</figcaption>
-  </figure>
-
-  <h3>Partie A — Relevés au photomètre (λ = 1490 nm)</h3>
-  <p>Mode <span class="btnlike">Mesure / Test</span> → <b>Photomètre</b>. Mesurez la puissance reçue par chaque équipement de la branche de l'appartement 101 :</p>
-  <table>
-    <tr><th>Point</th><th>ODF NRO</th><th>PMI sous-sol</th><th>PBO étage 1</th><th>PTO Appt 101</th><th>ONT Appt 101</th></tr>
-    <tr><td>P (dBm)</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Perte du tronçon précédent (dB)</td><td>—</td><td class="blank"></td><td></td><td></td><td></td></tr>
-  </table>
-  <p class="q">A1. Quel tronçon a la plus forte perte ? Quel élément en est responsable ?</p><div class="answer"></div>
-  <p class="q">A2. Mesurez aussi les ONT des appartements 201 et 301. Pourquoi trouve-t-on presque la même valeur aux 3 étages ?</p><div class="answer"></div><div class="answer"></div>
-
-  <div class="foot"><span>TP 8 — Mesures en immeuble (1/2)</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
-</section>
-
-<section class="sheet">
-  <h2>TP 8 — Campagne de mesures dans un immeuble (suite)</h2>
-  <h3>Partie B — Tir OTDR à 1310 nm vers l'ONT Appt 101 (bobine amorce 500 m)</h3>
-  <table>
-    <tr><th>N°</th><th class="num">Distance lue (m)</th><th class="num">Perte (dB)</th><th>Type d'événement</th><th class="num">Distance réelle (m)</th><th>Équipement correspondant</th></tr>
-    <tr><td>1</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>2</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>3</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>4</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>5</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>6</td><td class="blank"></td><td></td><td></td><td></td><td></td></tr>
-  </table>
-  <p class="q">B1. Perte totale mesurée par l'OTDR : .............. dB. Pourquoi diffère-t-elle du bilan affiché sur l'ONT (19,58 dB) ?</p><div class="answer"></div>
-  <p class="q">B2. Quelle est la longueur de la colonne montante entre le PMI et le PBO de l'étage 1 ? Retrouvez-la par le calcul (écart d'étages × hauteur).</p><div class="answer"></div>
-
-  <h3>Partie C — Contrôle de continuité au VFL</h3>
-  <ol>
-    <li>Injectez le VFL sur le <b>PMI</b>, sens aval. Combien de câbles sont éclairés ? .......... Combien de fuites ? ..........</li>
-    <li>Conclusion de la recette : ☐ conforme ☐ non conforme. Justification :</li>
-  </ol>
-  <div class="answer"></div>
-  <div class="foot"><span>TP 8 — Mesures en immeuble (2/2)</span><span>© Hassami COMPAORE · decompaore@gmail.com · +226 79 00 03 04</span></div>
-</section>
 
 <!-- ============================ TP 9 ============================ -->
 <section class="sheet">

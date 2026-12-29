@@ -1048,8 +1048,8 @@
 <span>12 tutoriels pas à pas : interface, équipements, câblage, bâtiments, bilan optique, photomètre, VFL, OTDR, pannes, TP et fichiers, équipements actifs et services, pannes de configuration. Fiche mémo et grille d'auto-évaluation.</span></a>
 <a class="print-card" href="tp-complementaires-imprimables.html" target="_blank" rel="noopener">
 <img src="docs/captures/livrets/apercu-tp.jpg" alt="Aperçu d'une page du TP 12 : dépannage des services sur sujet" loading="lazy">
-<b>TP complémentaires 6 à 9, 12 et 18</b><small>${ELEVE ? '13 pages' : '19 pages · corrigé en images'}</small>
-<span>Liaison FTTH de A à Z, ingénierie (coupleur, distance, longueur d'onde, erreurs d'installation), recette d'un immeuble, dépannage sur sujet, dépannage des services (pannes de configuration), portée d'une liaison (dispersion, diagramme de l'œil, taux d'erreur).</span></a>
+<b>TP complémentaires ${ELEVE ? '6, 7, 9' : '6 à 9'}, 12 et 18</b><small>${ELEVE ? '11 pages' : '19 pages · corrigé en images'}</small>
+<span>Liaison FTTH de A à Z, ingénierie (coupleur, distance, longueur d'onde, erreurs d'installation), dépannage sur sujet, dépannage des services (pannes de configuration), portée d'une liaison (dispersion, diagramme de l'œil, taux d'erreur).</span></a>
 <a class="print-card" href="exercices-imprimables.html" target="_blank" rel="noopener">
 <img src="docs/captures/livrets/apercu-exercices.jpg" alt="Aperçu d'une page de l'exercice 14 : diagnostic d'un service" loading="lazy">
 <b>${ELEVE ? 'Exercices' : 'Exercices corrigés'}</b><small>${ELEVE ? '9 pages' : '13 pages · corrigé en images'}</small>

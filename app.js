@@ -24,7 +24,9 @@
   /* ------------------------------------------------------------------ */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Gabarit HTML sûr (gabarit.js, refonte R1) : html`…` échappe toute valeur insérée ; esc() renvoie un texte déjà sûr
+  // (jamais échappé deux fois). Les écrans sont migrés vers html`…` un par un (voir outils/refonte/).
+  const { html, brut, joindre, esc } = window.OptiGabarit;
   let uidN = 0;
   const uid = p => `${p}-${Date.now().toString(36)}${(++uidN).toString(36)}`;
   const dbm = v => (v === null || v === undefined || !isFinite(v)) ? '—' : (v > 0 ? '+' : '') + fmt(v) + ' dBm';
@@ -295,25 +297,25 @@
     const r = buildingRect(b);
     const sel = S.sel && S.sel.kind === 'dev' && S.sel.id === b.id;
     const p = b.props;
-    let s = `<g class="bld ${sel ? 'selected' : ''} ${b.type}" data-dev="${b.id}">`;
-    s += `<rect class="bld-body" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="10"/>`;
-    s += `<path class="bld-head" d="M${r.x} ${r.y + 30}V${r.y + 10}Q${r.x} ${r.y} ${r.x + 10} ${r.y}H${r.x + r.w - 10}Q${r.x + r.w} ${r.y} ${r.x + r.w} ${r.y + 10}V${r.y + 30}Z"/>`;
-    s += `<path class="bld-icon" d="M${r.x + 10} ${r.y + 22}V${r.y + 14}L${r.x + 17} ${r.y + 8}L${r.x + 24} ${r.y + 14}V${r.y + 22}Z"/>`;
-    const sub = b.type === 'bld_mdu' ? `R+${p.floors}${p.basement ? ' + sous-sol' : ''} · ${esc(p.usage)} · ${fmt(p.floorHeight, 1)} m/étage` : `${esc(p.kind)} · gaine ${p.gaineLength} m`;
-    s += `<text class="bld-title" x="${r.x + 32}" y="${r.y + 20}">${esc(p.name)}</text>`;
-    s += `<text class="bld-sub" x="${r.x + r.w - 12}" y="${r.y + 20}" text-anchor="end">${sub}</text>`;
+    let s = html`<g class="bld ${sel ? 'selected' : ''} ${b.type}" data-dev="${b.id}">`;
+    s += html`<rect class="bld-body" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="10"/>`;
+    s += html`<path class="bld-head" d="M${r.x} ${r.y + 30}V${r.y + 10}Q${r.x} ${r.y} ${r.x + 10} ${r.y}H${r.x + r.w - 10}Q${r.x + r.w} ${r.y} ${r.x + r.w} ${r.y + 10}V${r.y + 30}Z"/>`;
+    s += html`<path class="bld-icon" d="M${r.x + 10} ${r.y + 22}V${r.y + 14}L${r.x + 17} ${r.y + 8}L${r.x + 24} ${r.y + 14}V${r.y + 22}Z"/>`;
+    const sub = b.type === 'bld_mdu' ? `R+${p.floors}${p.basement ? ' + sous-sol' : ''} · ${p.usage} · ${fmt(p.floorHeight, 1)} m/étage` : `${p.kind} · gaine ${p.gaineLength} m`;
+    s += html`<text class="bld-title" x="${r.x + 32}" y="${r.y + 20}">${p.name}</text>`;
+    s += html`<text class="bld-sub" x="${r.x + r.w - 12}" y="${r.y + 20}" text-anchor="end">${sub}</text>`;
     if (b.type === 'bld_mdu') {
       const lv = mduLevels(b);
       lv.forEach((l, i) => {
-        s += `<rect class="floor ${i % 2 ? 'alt' : ''} ${l.floor < 0 ? 'basement' : ''}" x="${r.x + 1}" y="${l.y0}" width="${r.w - 2}" height="${l.y1 - l.y0}"/>`;
-        s += `<line class="floor-sep" x1="${r.x}" x2="${r.x + r.w}" y1="${l.y1}" y2="${l.y1}"/>`;
-        s += `<text class="floor-label" x="${r.x + 8}" y="${l.y0 + 18}">${l.label}</text>`;
+        s += html`<rect class="floor ${i % 2 ? 'alt' : ''} ${l.floor < 0 ? 'basement' : ''}" x="${r.x + 1}" y="${l.y0}" width="${r.w - 2}" height="${l.y1 - l.y0}"/>`;
+        s += html`<line class="floor-sep" x1="${r.x}" x2="${r.x + r.w}" y1="${l.y1}" y2="${l.y1}"/>`;
+        s += html`<text class="floor-label" x="${r.x + 8}" y="${l.y0 + 18}">${l.label}</text>`;
       });
-      s += `<rect class="gaine" x="${r.x + 66}" y="${lv[0].y0 + 4}" width="30" height="${lv[lv.length - 1].y1 - lv[0].y0 - 8}" rx="4"/>`;
-      s += `<text class="gaine-label" transform="translate(${r.x + 85},${lv[lv.length - 1].y1 - 12}) rotate(-90)">GAINE TECHNIQUE · COLONNE MONTANTE</text>`;
+      s += html`<rect class="gaine" x="${r.x + 66}" y="${lv[0].y0 + 4}" width="30" height="${lv[lv.length - 1].y1 - lv[0].y0 - 8}" rx="4"/>`;
+      s += html`<text class="gaine-label" transform="translate(${r.x + 85},${lv[lv.length - 1].y1 - 12}) rotate(-90)">GAINE TECHNIQUE · COLONNE MONTANTE</text>`;
     } else {
       const my = r.y + 30 + (r.h - 30) / 2;
-      s += `<rect class="pa" x="${r.x - 7}" y="${my - 11}" width="14" height="22" rx="3"/><text class="pa-label" x="${r.x}" y="${my + 4}" text-anchor="middle">PA</text>`;
+      s += html`<rect class="pa" x="${r.x - 7}" y="${my - 11}" width="14" height="22" rx="3"/><text class="pa-label" x="${r.x}" y="${my + 4}" text-anchor="middle">PA</text>`;
     }
     s += handlesSVG(b, r, sel);
     return s + '</g>';
@@ -370,8 +372,7 @@
   const HANDLE_DIRS = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
   function handlesSVG(b, r, sel) {
     const t = isRoom(b) ? 10 : 12;
-    let s = `<path class="handle" data-handle="${b.id}" data-dir="se" d="M${r.x + r.w - 3} ${r.y + r.h - t - 3}V${r.y + r.h - 3}H${r.x + r.w - t - 3}Z"/>`;
-    return s; // les 8 poignées de la sélection sont dessinées au premier plan (selectionHandlesSVG)
+    return html`<path class="handle" data-handle="${b.id}" data-dir="se" d="M${r.x + r.w - 3} ${r.y + r.h - t - 3}V${r.y + r.h - 3}H${r.x + r.w - t - 3}Z"/>`; // les 8 poignées de la sélection sont dessinées au premier plan (selectionHandlesSVG)
   }
   /** Poignées de l'élément sélectionné, au premier plan (un câble ne doit pas les masquer). */
   function selectionHandlesSVG() {
@@ -383,7 +384,7 @@
     const pos = { nw: [0, 0], n: [.5, 0], ne: [1, 0], e: [1, .5], se: [1, 1], s: [.5, 1], sw: [0, 1], w: [0, .5] };
     HANDLE_DIRS.filter(d => !(b.type === 'bld_mdu' && d.includes('n'))).forEach(d => {
       const [fx, fy] = pos[d];
-      s += `<rect class="handle sq h-${d}" data-handle="${b.id}" data-dir="${d}" x="${r.x + r.w * fx - 5}" y="${r.y + r.h * fy - 5}" width="10" height="10" rx="2"/>`;
+      s += html`<rect class="handle sq h-${d}" data-handle="${b.id}" data-dir="${d}" x="${r.x + r.w * fx - 5}" y="${r.y + r.h * fy - 5}" width="10" height="10" rx="2"/>`;
     });
     return s + '</g>';
   }
@@ -393,10 +394,10 @@
     const r = P.buildingRect(b);
     const sel = S.sel && S.sel.kind === 'dev' && S.sel.id === b.id;
     const col = P.ROOM_COLORS[b.props.kind] || '#64748b';
-    let s = `<g class="room ${sel ? 'selected' : ''}" data-dev="${b.id}">`;
-    s += `<rect class="room-body" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" style="fill:${col};stroke:${col}"/>`;
+    let s = html`<g class="room ${sel ? 'selected' : ''}" data-dev="${b.id}">`;
+    s += html`<rect class="room-body" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" style="fill:${col};stroke:${col}"/>`;
     const sp = roomLabelSpot(r, b);
-    s += `<text class="room-title" x="${sp.x}" y="${sp.y}" text-anchor="${sp.anchor}"><tspan class="room-label" style="fill:${col}">${esc(b.props.name)}</tspan>${b.props.kind !== b.props.name ? `<tspan class="room-kind" dx="6">${esc(b.props.kind)}</tspan>` : ''}</text>`;
+    s += html`<text class="room-title" x="${sp.x}" y="${sp.y}" text-anchor="${sp.anchor}"><tspan class="room-label" style="fill:${col}">${b.props.name}</tspan>${b.props.kind !== b.props.name ? html`<tspan class="room-kind" dx="6">${b.props.kind}</tspan>` : ''}</text>`;
     s += handlesSVG(b, r, sel);
     return s + '</g>';
   }
@@ -434,16 +435,16 @@
     const glow = S.vfl && S.vfl.result && S.vfl.result.glow.has(d.id);
     const start = S.cableStart === d.id;
     const ports = portsOf(d);
-    let g = `<g class="dev ${sel ? 'selected' : ''} ${glow ? 'vfl-glow' : ''} ${start ? 'cable-start' : ''}" data-dev="${d.id}" transform="translate(${d.x},${d.y})">`;
-    g += `<rect class="dev-shadow" x="2" y="3" width="${s.w}" height="${s.h}" rx="8"/>`;
-    g += `<rect class="dev-body" width="${s.w}" height="${s.h}" rx="8"/>`;
-    g += `<path d="M0 18V8Q0 0 8 0H${s.w - 8}Q${s.w} 0 ${s.w} 8V18Z" fill="${def.color}"/>`;
-    g += `<text class="dev-short" x="8" y="13">${def.short}</text>`;
+    let g = html`<g class="dev ${sel ? 'selected' : ''} ${glow ? 'vfl-glow' : ''} ${start ? 'cable-start' : ''}" data-dev="${d.id}" transform="translate(${d.x},${d.y})">`;
+    g += html`<rect class="dev-shadow" x="2" y="3" width="${s.w}" height="${s.h}" rx="8"/>`;
+    g += html`<rect class="dev-body" width="${s.w}" height="${s.h}" rx="8"/>`;
+    g += html`<path d="M0 18V8Q0 0 8 0H${s.w - 8}Q${s.w} 0 ${s.w} 8V18Z" fill="${def.color}"/>`;
+    g += html`<text class="dev-short" x="8" y="13">${def.short}</text>`;
     const sub = devSubline(d);
     const svc = S.services && S.services.terminals.get(d.id);
     const subCode = svc && svc.evaluated ? (svc.ok ? 'ok' : 'los') : d.type === 'router' && S.services && S.services.boxes.get(d.id) ? (S.services.boxes.get(d.id).ok ? 'ok' : 'los') : st.code;
     const cy = 18 + (s.h - 18) / 2 + (d.type === 'ont' ? -6 : 4);
-    g += `<text class="dev-sub st-${subCode}" x="${s.w / 2}" y="${cy}" text-anchor="middle">${esc(sub)}</text>`;
+    g += html`<text class="dev-sub st-${subCode}" x="${s.w / 2}" y="${cy}" text-anchor="middle">${sub}</text>`;
     if (d.type === 'ont') {
       const ledPon = st.code === 'ok' ? 'on-green' : st.code === 'weak' ? 'on-orange' : '';
       const ledLos = (st.code === 'los' || st.code === 'sat') ? 'on-red blink' : '';
@@ -451,7 +452,7 @@
       const leds = [['PWR', 'on-green'], ['PON', ledPon], ['LOS', ledLos], ['LAN', lan]];
       leds.forEach(([lb, cls], i) => {
         const x = 18 + i * 29;
-        g += `<circle class="led ${cls}" cx="${x}" cy="${s.h - 20}" r="4"/><text class="led-label" x="${x}" y="${s.h - 7}" text-anchor="middle">${lb}</text>`;
+        g += html`<circle class="led ${cls}" cx="${x}" cy="${s.h - 20}" r="4"/><text class="led-label" x="${x}" y="${s.h - 7}" text-anchor="middle">${lb}</text>`;
       });
     }
     // ports
@@ -464,19 +465,19 @@
         const used = side === 'in' ? S.engine.inMap.has(d.id + '#' + i) : S.engine.outMap.has(d.id + '#' + i);
         const conn = d.props.connector;
         const fill = p.kind === 'eth' ? '#facc15' : p.kind === 'up' ? '#d946ef' : conn ? P.connectorColor(conn) : '#94a3b8';
-        if (sp < 6) g += `<rect class="port tick ${used ? 'used' : ''}" x="${x - 3}" y="${y - Math.max(0.6, sp / 2 - 0.4)}" width="6" height="${Math.max(1.2, sp - 0.8)}" fill="${fill}"/>`;
-        else if (p.kind === 'eth') g += `<rect class="port ${used ? 'used' : ''}" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5" fill="${fill}"><title>${esc(p.label)}</title></rect>`;
-        else if (p.kind === 'up') g += `<rect class="port ${used ? 'used' : ''}" x="${x - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x} ${y})" fill="${fill}"><title>${esc(p.label)} (10 GbE)</title></rect>`;
-        else g += `<circle class="port ${used ? 'used' : ''}" cx="${x}" cy="${y}" r="${Math.min(4.5, sp / 2.2)}" fill="${fill}"><title>${esc(p.label)}</title></circle>`;
+        if (sp < 6) g += html`<rect class="port tick ${used ? 'used' : ''}" x="${x - 3}" y="${y - Math.max(0.6, sp / 2 - 0.4)}" width="6" height="${Math.max(1.2, sp - 0.8)}" fill="${fill}"/>`;
+        else if (p.kind === 'eth') g += html`<rect class="port ${used ? 'used' : ''}" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5" fill="${fill}"><title>${p.label}</title></rect>`;
+        else if (p.kind === 'up') g += html`<rect class="port ${used ? 'used' : ''}" x="${x - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x} ${y})" fill="${fill}"><title>${p.label} (10 GbE)</title></rect>`;
+        else g += html`<circle class="port ${used ? 'used' : ''}" cx="${x}" cy="${y}" r="${Math.min(4.5, sp / 2.2)}" fill="${fill}"><title>${p.label}</title></circle>`;
       });
     };
     drawPorts(ports.in, 'in'); drawPorts(ports.out, 'out');
     // badge
-    g += `<circle class="badge st-${st.code}" cx="${s.w - 2}" cy="-2" r="6.5"><title>${esc(st.label || '')}</title></circle>`;
-    if (d.fault && d.fault.type && !d.fault.hidden) g += `<g class="fault-mark" transform="translate(-4,-6)"><circle r="9"/><text y="4" text-anchor="middle">!</text><title>${esc(FAULTS[d.fault.type].label)}</title></g>`;
-    if (d.cfgFault && !d.cfgFault.hidden) g += `<g class="fault-mark cfg" transform="translate(${d.fault && d.fault.type && !d.fault.hidden ? 16 : -4},-6)"><circle r="9"/><text y="4" text-anchor="middle">⚙</text><title>Panne de configuration : ${esc(SV.CFG_FAULTS[d.cfgFault.type].label)}</title></g>`;
-    g += `<text class="dev-name" x="${s.w / 2}" y="${s.h + 14}" text-anchor="middle">${esc(d.props.name)}</text>`;
-    return g + '</g>';
+    g += html`<circle class="badge st-${st.code}" cx="${s.w - 2}" cy="-2" r="6.5"><title>${st.label || ''}</title></circle>`;
+    if (d.fault && d.fault.type && !d.fault.hidden) g += html`<g class="fault-mark" transform="translate(-4,-6)"><circle r="9"/><text y="4" text-anchor="middle">!</text><title>${FAULTS[d.fault.type].label}</title></g>`;
+    if (d.cfgFault && !d.cfgFault.hidden) g += html`<g class="fault-mark cfg" transform="translate(${d.fault && d.fault.type && !d.fault.hidden ? 16 : -4},-6)"><circle r="9"/><text y="4" text-anchor="middle">⚙</text><title>Panne de configuration : ${SV.CFG_FAULTS[d.cfgFault.type].label}</title></g>`;
+    g += html`<text class="dev-name" x="${s.w / 2}" y="${s.h + 14}" text-anchor="middle">${d.props.name}</text>`;
+    return html`${brut(g) /* g : html`…` concaténés */}</g>`;
   }
 
   function linkGeom(l) {
@@ -504,19 +505,19 @@
     const sel = S.sel && S.sel.kind === 'link' && S.sel.id === l.id;
     const ls = S.engine.linkState(l);
     const color = l.type === 'patch' ? P.connectorColor(l.connector) : cable.color;
-    let s = `<g class="link ${sel ? 'selected' : ''} t-${l.type}${cableTips(l).length ? ' cable-warn' : ''}" data-link="${l.id}">`;
-    s += `<path class="link-hit" d="${d}"/>`;
-    s += `<path class="link-outline" d="${d}"/>`;
-    s += `<path class="link-base" d="${d}" stroke="${color}" data-path="${l.id}"/>`;
+    let s = html`<g class="link ${sel ? 'selected' : ''} t-${l.type}${cableTips(l).length ? ' cable-warn' : ''}" data-link="${l.id}">`;
+    s += html`<path class="link-hit" d="${d}"/>`;
+    s += html`<path class="link-outline" d="${d}"/>`;
+    s += html`<path class="link-base" d="${d}" stroke="${color}" data-path="${l.id}"/>`;
     if (ls.kind === 'opt' && ls.lit) {
-      if (ls.litFrac >= 1) s += `<path class="flow st-${ls.code}" d="${d}"/>`;
-      else s += `<path class="flow-partial st-${ls.code}" d="${d}" pathLength="1000" stroke-dasharray="${ls.litFrac * 1000} 1000"/>`;
-    } else if (ls.kind === 'opt' && ls.code === 'los') s += `<path class="dead" d="${d}"/>`;
-    else if (ls.kind === 'eth' && ls.up) s += `<path class="flow eth" d="${d}"/>`;
-    else if (ls.kind === 'up' && ls.up) s += `<path class="flow up" d="${d}"/>`;
+      if (ls.litFrac >= 1) s += html`<path class="flow st-${ls.code}" d="${d}"/>`;
+      else s += html`<path class="flow-partial st-${ls.code}" d="${d}" pathLength="1000" stroke-dasharray="${ls.litFrac * 1000} 1000"/>`;
+    } else if (ls.kind === 'opt' && ls.code === 'los') s += html`<path class="dead" d="${d}"/>`;
+    else if (ls.kind === 'eth' && ls.up) s += html`<path class="flow eth" d="${d}"/>`;
+    else if (ls.kind === 'up' && ls.up) s += html`<path class="flow up" d="${d}"/>`;
     if (S.vfl && S.vfl.result && S.vfl.result.lit.has(l.id)) {
       const r = S.vfl.result.lit.get(l.id);
-      s += `<path class="vfl-light" d="${d}" pathLength="1000" stroke-dasharray="0 ${r.from * 1000} ${(r.to - r.from) * 1000} 1000"/>`;
+      s += html`<path class="vfl-light" d="${d}" pathLength="1000" stroke-dasharray="0 ${r.from * 1000} ${(r.to - r.from) * 1000} 1000"/>`;
     }
     return s + '</g>';
   }
@@ -535,13 +536,13 @@
         const m = path.getPointAtLength(len / 2);
         const txt = CABLES[l.type].kind !== 'opt' ? `${l.length} m` : fmtLen(li.total) + (li.auto ? ' ⇅' : '');
         const w = txt.length * 6 + 10;
-        out += `<g class="len-label" transform="translate(${m.x},${m.y})"><rect x="${-w / 2}" y="-8" width="${w}" height="16" rx="8"/><text y="4" text-anchor="middle">${esc(txt)}</text></g>`;
+        out += html`<g class="len-label" transform="translate(${m.x},${m.y})"><rect x="${-w / 2}" y="-8" width="${w}" height="16" rx="8"/><text y="4" text-anchor="middle">${txt}</text></g>`;
       }
       if (l.fault && l.fault.type && !l.fault.hidden) {
         const tot = li.total || 1;
         const frac = FAULTS[l.fault.type].positional ? Math.min(1, (+l.fault.pos || 0) / tot) : 0.92;
         const pt = path.getPointAtLength(len * frac);
-        out += `<g class="fault-mark" transform="translate(${pt.x},${pt.y})"><circle r="9"/><text y="4" text-anchor="middle">${l.fault.type === 'cut' ? '✕' : '!'}</text><title>${esc(FAULTS[l.fault.type].label)}</title></g>`;
+        out += html`<g class="fault-mark" transform="translate(${pt.x},${pt.y})"><circle r="9"/><text y="4" text-anchor="middle">${l.fault.type === 'cut' ? '✕' : '!'}</text><title>${FAULTS[l.fault.type].label}</title></g>`;
       }
     }
     if (S.vfl && S.vfl.result) {
@@ -550,11 +551,11 @@
           const path = layerL.querySelector(`path[data-path="${lk.linkId}"]`);
           if (!path) continue;
           const pt = path.getPointAtLength(path.getTotalLength() * lk.frac);
-          out += `<g class="vfl-leak" transform="translate(${pt.x},${pt.y})"><circle class="halo" r="16"/><circle r="5"/></g>`;
+          out += html`<g class="vfl-leak" transform="translate(${pt.x},${pt.y})"><circle class="halo" r="16"/><circle r="5"/></g>`;
         } else if (lk.devId) {
           const D = devById(lk.devId); if (!D) continue;
           const sz = deviceSize(D);
-          out += `<g class="vfl-leak" transform="translate(${D.x + sz.w / 2},${D.y + sz.h / 2})"><circle class="halo" r="22"/></g>`;
+          out += html`<g class="vfl-leak" transform="translate(${D.x + sz.w / 2},${D.y + sz.h / 2})"><circle class="halo" r="22"/></g>`;
         }
       }
     }
@@ -568,7 +569,7 @@
       const A = devById(S.cableStart);
       if (!A) { g.innerHTML = ''; return; }
       const s = deviceSize(A);
-      g.innerHTML = `<line class="rubber" x1="${A.x + s.w / 2}" y1="${A.y + s.h / 2}" x2="${S.mouse.x}" y2="${S.mouse.y}" stroke="${CABLES[S.tool.type].color}"/>`;
+      g.innerHTML = html`<line class="rubber" x1="${A.x + s.w / 2}" y1="${A.y + s.h / 2}" x2="${S.mouse.x}" y2="${S.mouse.y}" stroke="${CABLES[S.tool.type].color}"/>`;
     } else g.innerHTML = '';
   }
 
@@ -594,21 +595,21 @@
   function buildPalette() {
     let h = '';
     PALETTE.forEach(sec => {
-      h += `<details class="pal-sec" open><summary>${sec.title}</summary><div class="pal-grid">`;
+      h += html`<details class="pal-sec" open><summary>${sec.title}</summary><div class="pal-grid">`;
       (sec.items || []).forEach(t => {
         const def = CATALOG[t];
-        h += `<div class="pal-item" draggable="true" data-type="${t}" title="${esc(def.desc)}" data-search="${esc((def.label + ' ' + def.short).toLowerCase())}">
-          <svg viewBox="0 0 34 26" width="34" height="26">${def.room ? `<rect x="3" y="4" width="28" height="19" rx="3" fill="${def.color}" fill-opacity=".15" stroke="${def.color}" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M17 4V23M3 13H17" stroke="${def.color}" stroke-width="1" stroke-dasharray="2 2"/>` : def.container ? `<rect x="2" y="3" width="30" height="21" rx="3" fill="none" stroke="${def.color}" stroke-width="2"/><rect x="2" y="3" width="30" height="6" rx="2" fill="${def.color}"/>${t === 'bld_mdu' ? '<path d="M3 14H31M3 19H31" stroke="' + def.color + '" stroke-width="1"/>' : ''}` : `<rect x="2" y="4" width="30" height="19" rx="3" fill="var(--dev-body)" stroke="var(--dev-stroke)"/><rect x="2" y="4" width="30" height="6" rx="2" fill="${def.color}"/>`}${def.room ? '' : `<text x="17" y="20" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">${def.short}</text>`}</svg>
-          <span>${esc(def.label)}</span></div>`;
+        h += html`<div class="pal-item" draggable="true" data-type="${t}" title="${def.desc}" data-search="${((def.label + ' ' + def.short).toLowerCase())}">
+          <svg viewBox="0 0 34 26" width="34" height="26">${def.room ? html`<rect x="3" y="4" width="28" height="19" rx="3" fill="${def.color}" fill-opacity=".15" stroke="${def.color}" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M17 4V23M3 13H17" stroke="${def.color}" stroke-width="1" stroke-dasharray="2 2"/>` : def.container ? html`<rect x="2" y="3" width="30" height="21" rx="3" fill="none" stroke="${def.color}" stroke-width="2"/><rect x="2" y="3" width="30" height="6" rx="2" fill="${def.color}"/>${t === 'bld_mdu' ? html`<path d="M3 14H31M3 19H31" stroke="${def.color}" stroke-width="1"/>` : ''}` : html`<rect x="2" y="4" width="30" height="19" rx="3" fill="var(--dev-body)" stroke="var(--dev-stroke)"/><rect x="2" y="4" width="30" height="6" rx="2" fill="${def.color}"/>`}${def.room ? '' : html`<text x="17" y="20" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">${def.short}</text>`}</svg>
+          <span>${def.label}</span></div>`;
       });
       (sec.cables || []).forEach(t => {
         const c = CABLES[t];
-        h += `<div class="pal-item tool" data-cable="${t}" title="${esc(c.help)}" data-search="${esc(c.label.toLowerCase())}">
-          <svg viewBox="0 0 34 26" width="34" height="26"><path d="M3 20 C14 20 18 6 31 6" stroke="#0005" stroke-width="5" fill="none"/><path d="M3 20 C14 20 18 6 31 6" stroke="${t === 'patch' ? '#16a34a' : c.color}" stroke-width="3" fill="none" ${t === 'cat6' ? 'stroke-dasharray="4 2"' : ''}/></svg>
-          <span>${esc(c.label)}</span></div>`;
+        h += html`<div class="pal-item tool" data-cable="${t}" title="${c.help}" data-search="${(c.label.toLowerCase())}">
+          <svg viewBox="0 0 34 26" width="34" height="26"><path d="M3 20 C14 20 18 6 31 6" stroke="#0005" stroke-width="5" fill="none"/><path d="M3 20 C14 20 18 6 31 6" stroke="${t === 'patch' ? '#16a34a' : c.color}" stroke-width="3" fill="none" ${t === 'cat6' ? html`stroke-dasharray="4 2"` : ''}/></svg>
+          <span>${c.label}</span></div>`;
       });
       (sec.tools || []).forEach(([t, lb, hint]) => {
-        h += `<div class="pal-item tool" data-tool="${t}" title="${esc(hint)}" data-search="${esc(lb.toLowerCase())}"><svg viewBox="0 0 34 26" width="34" height="26">${TOOL_ICONS[t]}</svg><span>${lb}</span></div>`;
+        h += html`<div class="pal-item tool" data-tool="${t}" title="${hint}" data-search="${(lb.toLowerCase())}"><svg viewBox="0 0 34 26" width="34" height="26">${brut(TOOL_ICONS[t]) /* icônes écrites par le programme (TOOL_ICONS) */}</svg><span>${lb}</span></div>`;
       });
       h += '</div></details>';
     });
@@ -864,20 +865,20 @@
     const def = Object.assign({}, c.defaults);
     // Colonne montante qui repart d'un PBO d'étage : la fibre traverse sans être coupée
     if (type === 'riser' && A.type === 'pbo_int') def.jointA = 'none';
-    const jointOpts = sel => Object.entries(JOINTS).map(([k, j]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(j.label)}</option>`).join('');
+    const jointOpts = sel => Object.entries(JOINTS).map(([k, j]) => html`<option value="${k}" ${k === sel ? 'selected' : ''}>${j.label}</option>`);
     const opt = c.kind === 'opt';
     const lenM = def.length;
     const useKm = lenM >= 1000;
-    let body = `<p class="muted">${esc(c.help)}</p>
-      <div class="cable-ends"><div><small>Amont (sortie)</small><b>${esc(A.props.name)}</b><span>${esc(portsOf(A).out[alloc.a.port].label)}</span></div><div class="arrow">→</div><div><small>Aval (entrée)</small><b>${esc(B.props.name)}</b><span>${esc(portsOf(B).in[alloc.b.port].label)}</span></div></div>
+    let body = html`<p class="muted">${c.help}</p>
+      <div class="cable-ends"><div><small>Amont (sortie)</small><b>${A.props.name}</b><span>${(portsOf(A).out[alloc.a.port].label)}</span></div><div class="arrow">→</div><div><small>Aval (entrée)</small><b>${B.props.name}</b><span>${(portsOf(B).in[alloc.b.port].label)}</span></div></div>
       <div class="form-grid">
         <label>Longueur<div class="inline"><input type="number" id="cdLen" min="0" step="any" value="${useKm ? lenM / 1000 : lenM}"><select id="cdUnit"><option value="m" ${useKm ? '' : 'selected'}>m</option><option value="km" ${useKm ? 'selected' : ''}>km</option></select></div></label>`;
-    if (type === 'riser' || type === 'lszh') body += `<label class="check"><input type="checkbox" id="cdAuto" ${def.autoLength ? 'checked' : ''}> Longueur auto (écart d'étages × hauteur d'étage)</label>`;
-    if (opt) body += `<label>Raccordement extrémité amont<select id="cdJA">${jointOpts(def.jointA)}</select></label><label>Raccordement extrémité aval<select id="cdJB">${jointOpts(def.jointB)}</select></label>`;
-    if (type === 'patch') body += `<label>Connecteurs<select id="cdConn">${P.CONNECTORS.map(x => `<option ${x === (A.props.connector || B.props.connector || 'SC/APC') ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Type<select id="cdDuplex"><option>Simplex</option><option>Duplex</option></select></label>`;
-    if (opt && type !== 'patch') body += `<label>Capacité du câble<select id="cdFibers">${[1, 2, 4, 6, 12, 24, 48, 72, 144].map(n => `<option ${n === def.fibers ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    if (type === 'riser' || type === 'lszh') body += html`<label class="check"><input type="checkbox" id="cdAuto" ${def.autoLength ? 'checked' : ''}> Longueur auto (écart d'étages × hauteur d'étage)</label>`;
+    if (opt) body += html`<label>Raccordement extrémité amont<select id="cdJA">${jointOpts(def.jointA)}</select></label><label>Raccordement extrémité aval<select id="cdJB">${jointOpts(def.jointB)}</select></label>`;
+    if (type === 'patch') body += html`<label>Connecteurs<select id="cdConn">${P.CONNECTORS.map(x => html`<option ${x === (A.props.connector || B.props.connector || 'SC/APC') ? 'selected' : ''}>${x}</option>`)}</select></label><label>Type<select id="cdDuplex"><option>Simplex</option><option>Duplex</option></select></label>`;
+    if (opt && type !== 'patch') body += html`<label>Capacité du câble<select id="cdFibers">${[1, 2, 4, 6, 12, 24, 48, 72, 144].map(n => html`<option ${n === def.fibers ? 'selected' : ''}>${n}</option>`)}</select></label>`;
     body += '</div>';
-    if (B.parent && devById(B.parent).type === 'bld_simple' && A.parent !== B.parent && opt && type !== 'patch') body += `<p class="tip">Ce câble entre dans « ${esc(devById(B.parent).props.name)} » : la gaine intérieure (${fmt(+devById(B.parent).props.gaineLength || 0, 0)} m) sera ajoutée automatiquement.</p>`;
+    if (B.parent && devById(B.parent).type === 'bld_simple' && A.parent !== B.parent && opt && type !== 'patch') body += html`<p class="tip">Ce câble entre dans « ${(devById(B.parent).props.name)} » : la gaine intérieure (${fmt(+devById(B.parent).props.gaineLength || 0, 0)} m) sera ajoutée automatiquement.</p>`;
     openModal(`Nouveau câble : ${c.label}`, body, [
       { label: 'Annuler', action: closeModal },
       { label: 'Créer le câble', primary: true, action: () => {
@@ -935,26 +936,26 @@
 
   function fieldHTML(f, val, scope) {
     const id = `f-${scope}-${f.key}`;
-    const unit = f.unit ? `<span class="unit">${f.unit}</span>` : '';
+    const unit = f.unit ? html`<span class="unit">${f.unit}</span>` : '';
     if (f.type === 'select') {
-      const opts = f.options.map(o => Array.isArray(o) ? o : [o, o === 'none' ? 'Aucun' : o]).map(([v, lb]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(lb)}</option>`).join('');
-      return `<label for="${id}">${esc(f.label)}<div class="inline"><select id="${id}" data-k="${f.key}" data-scope="${scope}">${opts}</select>${unit}</div></label>`;
+      const opts = f.options.map(o => Array.isArray(o) ? o : [o, o === 'none' ? 'Aucun' : o]).map(([v, lb]) => html`<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${lb}</option>`);
+      return html`<label for="${id}">${f.label}<div class="inline"><select id="${id}" data-k="${f.key}" data-scope="${scope}">${opts}</select>${unit}</div></label>`;
     }
-    if (f.type === 'checkbox') return `<label class="check"><input type="checkbox" id="${id}" data-k="${f.key}" data-scope="${scope}" ${val ? 'checked' : ''}> ${esc(f.label)}</label>`;
-    if (f.type === 'number') return `<label for="${id}">${esc(f.label)}<div class="inline"><input type="number" id="${id}" data-k="${f.key}" data-scope="${scope}" value="${esc(val)}" ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.max !== undefined ? `max="${f.max}"` : ''} step="${f.step || 'any'}">${unit}</div></label>`;
-    return `<label for="${id}">${esc(f.label)}<input type="text" id="${id}" data-k="${f.key}" data-scope="${scope}" value="${esc(val)}"></label>`;
+    if (f.type === 'checkbox') return html`<label class="check"><input type="checkbox" id="${id}" data-k="${f.key}" data-scope="${scope}" ${val ? 'checked' : ''}> ${f.label}</label>`;
+    if (f.type === 'number') return html`<label for="${id}">${f.label}<div class="inline"><input type="number" id="${id}" data-k="${f.key}" data-scope="${scope}" value="${val}" ${f.min !== undefined ? html`min="${f.min}"` : ''} ${f.max !== undefined ? html`max="${f.max}"` : ''} step="${f.step || 'any'}">${unit}</div></label>`;
+    return html`<label for="${id}">${f.label}<input type="text" id="${id}" data-k="${f.key}" data-scope="${scope}" value="${val}"></label>`;
   }
 
   function statusPill(st) {
     if (!st) return '';
-    return `<span class="pill st-${st.code}">${esc(st.label)}</span>`;
+    return html`<span class="pill st-${st.code}">${st.label}</span>`;
   }
 
   function faultEditor(obj, isLink) {
     const f = obj.fault || {};
     const allowed = Object.entries(FAULTS).filter(([, v]) => isLink ? v.link : v.device);
     if (S.mode !== 'fault') {
-      if (f.type && !f.hidden) return `<div class="alert err"><b>Panne active :</b> ${esc(FAULTS[f.type].label)}${isLink && FAULTS[f.type].positional ? ` à ${fmt(f.pos, 1)} m de l'extrémité amont` : ''}. <small>(Mode « ${MODE_LABELS.fault} » pour ${TEACHER ? 'réparer' : 'intervenir'})</small></div>`;
+      if (f.type && !f.hidden) return html`<div class="alert err"><b>Panne active :</b> ${FAULTS[f.type].label}${isLink && FAULTS[f.type].positional ? ` à ${fmt(f.pos, 1)} m de l'extrémité amont` : ''}. <small>(Mode « ${MODE_LABELS.fault} » pour ${TEACHER ? 'réparer' : 'intervenir'})</small></div>`;
       return '';
     }
     if (!TEACHER || S.exam) return interventionHTML(obj, isLink);
@@ -965,7 +966,7 @@
   function interventionHTML(obj, isLink) {
     if (!isLink && isContainer(obj)) return '';
     const txt = isLink ? 'Reprendre ce câble : refaire les épissures, nettoyer ou remplacer les connecteurs, corriger le cheminement (rayon de courbure).' : 'Nettoyer les connecteurs ou remplacer cet équipement.';
-    return `<div class="section fault-box"><h4>Intervention</h4><p class="small">${txt} Intervenez seulement après avoir localisé le défaut par la mesure${S.exam ? ' : chaque intervention inutile est pénalisée' : ''}.</p><div class="row"><button class="btn ok" data-act="intervene">${isLink ? 'Reprendre le câble' : 'Nettoyer / remplacer'}</button></div>${TEACHER && S.exam ? '<p class="muted small">Examen en cours : l\'injection de pannes est désactivée (vue élève).</p>' : ''}</div>`;
+    return html`<div class="section fault-box"><h4>Intervention</h4><p class="small">${txt} Intervenez seulement après avoir localisé le défaut par la mesure${S.exam ? ' : chaque intervention inutile est pénalisée' : ''}.</p><div class="row"><button class="btn ok" data-act="intervene">${isLink ? 'Reprendre le câble' : 'Nettoyer / remplacer'}</button></div>${TEACHER && S.exam ? html`<p class="muted small">Examen en cours : l'injection de pannes est désactivée (vue élève).</p>` : ''}</div>`;
   }
 
   function propsHTML() {
@@ -974,112 +975,112 @@
     const d = devById(S.sel.id);
     if (!d) return overviewHTML();
     const def = CATALOG[d.type];
-    let h = `<div class="insp-head"><span class="chip" style="background:${def.color}">${def.short}</span><div><b>${esc(d.props.name)}</b><small>${esc(def.label)}</small></div></div>`;
-    h += `<p class="muted">${esc(def.desc)}</p>`;
+    let h = html`<div class="insp-head"><span class="chip" style="background:${def.color}">${def.short}</span><div><b>${d.props.name}</b><small>${def.label}</small></div></div>`;
+    h += html`<p class="muted">${def.desc}</p>`;
     if (isRoom(d)) {
-      h += `<div class="section"><h4>Paramètres du local</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev')).join('')}</div></div>`;
+      h += html`<div class="section"><h4>Paramètres du local</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev'))}</div></div>`;
       const inside = S.topo.devices.filter(x => x.room === d.id);
       const B = d.parent ? devById(d.parent) : null;
-      h += `<div class="section"><h4>Informations</h4><table class="kv"><tr><td>Bâtiment</td><td>${B ? esc(B.props.name) + (B.type === 'bld_mdu' ? ' — ' + P.floorLabel(d.floor) : '') : '<span class="st-weak">hors bâtiment</span>'}</td></tr>`;
-      h += `<tr><td>Équipements</td><td>${inside.length ? inside.map(x => `<a href="#" data-sel-dev="${x.id}">${esc(x.props.name)}</a>`).join(', ') : '<span class="muted">aucun</span>'}</td></tr><tr><td>Taille</td><td>${Math.round(d.w)} × ${Math.round(d.h)} px</td></tr></table>`;
+      h += html`<div class="section"><h4>Informations</h4><table class="kv"><tr><td>Bâtiment</td><td>${B ? (B.props.name) + (B.type === 'bld_mdu' ? ' — ' + P.floorLabel(d.floor) : '') : html`<span class="st-weak">hors bâtiment</span>`}</td></tr>`;
+      h += html`<tr><td>Équipements</td><td>${inside.length ? joindre(inside.map(x => html`<a href="#" data-sel-dev="${x.id}">${x.props.name}</a>`), ', ') : html`<span class="muted">aucun</span>`}</td></tr><tr><td>Taille</td><td>${Math.round(d.w)} × ${Math.round(d.h)} px</td></tr></table>`;
       h += '<p class="muted small">Le local illustre le plan du bâtiment : il n\'intervient pas dans le bilan. Déplacez-le (ses équipements suivent) ou ajustez-le avec les poignées de ses coins et de ses côtés.</p></div>';
-      return h + `<div class="row"><button class="btn danger" data-act="delete">Supprimer le local</button></div>`;
+      return html`${brut(h) /* h : html`…` concaténés */}<div class="row"><button class="btn danger" data-act="delete">Supprimer le local</button></div>`;
     }
     if (def.container) {
-      h += `<div class="section"><h4>Paramètres du bâtiment</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev')).join('')}</div></div>`;
+      h += html`<div class="section"><h4>Paramètres du bâtiment</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev'))}</div></div>`;
       const kids = S.topo.devices.filter(x => x.parent === d.id && !isRoom(x));
       const rooms = S.topo.devices.filter(x => x.parent === d.id && isRoom(x));
       const r = buildingRect(d);
-      h += `<div class="section"><h4>Informations</h4><table class="kv">`;
+      h += html`<div class="section"><h4>Informations</h4><table class="kv">`;
       if (d.type === 'bld_mdu') {
         const lv = mduLevels(d);
-        h += `<tr><td>Niveaux</td><td>${lv.length} (${lv[lv.length - 1].label} → ${lv[0].label})</td></tr><tr><td>Hauteur totale</td><td>${fmt(lv.length * d.props.floorHeight, 1)} m</td></tr>`;
-        lv.forEach(l => { const n = kids.filter(k => k.floor === l.floor).length, rl = rooms.filter(k => k.floor === l.floor); if (n || rl.length) h += `<tr><td>${l.label}</td><td>${n} équipement(s)${rl.length ? ' · ' + rl.map(x => esc(x.props.name)).join(', ') : ''}</td></tr>`; });
-      } else h += `<tr><td>Gaine intérieure</td><td>${fmt(+d.props.gaineLength || 0, 0)} m (ajoutée aux câbles entrants)</td></tr>`;
-      if (d.type !== 'bld_mdu' && rooms.length) h += `<tr><td>Locaux</td><td>${rooms.map(x => `<a href="#" data-sel-dev="${x.id}">${esc(x.props.name)}</a>`).join(', ')}</td></tr>`;
-      h += `<tr><td>Équipements</td><td>${kids.length}</td></tr><tr><td>Taille</td><td>${Math.round(r.w)} × ${Math.round(r.h)} px</td></tr></table></div>`;
-      h += `<div class="row"><button class="btn danger" data-act="delete">Supprimer le bâtiment</button></div>`;
-      return h;
+        h += html`<tr><td>Niveaux</td><td>${lv.length} (${lv[lv.length - 1].label} → ${lv[0].label})</td></tr><tr><td>Hauteur totale</td><td>${fmt(lv.length * d.props.floorHeight, 1)} m</td></tr>`;
+        lv.forEach(l => { const n = kids.filter(k => k.floor === l.floor).length, rl = rooms.filter(k => k.floor === l.floor); if (n || rl.length) h += html`<tr><td>${l.label}</td><td>${n} équipement(s)${rl.length ? ' · ' + rl.map(x => x.props.name).join(', ') : ''}</td></tr>`; });
+      } else h += html`<tr><td>Gaine intérieure</td><td>${fmt(+d.props.gaineLength || 0, 0)} m (ajoutée aux câbles entrants)</td></tr>`;
+      if (d.type !== 'bld_mdu' && rooms.length) h += html`<tr><td>Locaux</td><td>${joindre(rooms.map(x => html`<a href="#" data-sel-dev="${x.id}">${x.props.name}</a>`), ', ')}</td></tr>`;
+      h += html`<tr><td>Équipements</td><td>${kids.length}</td></tr><tr><td>Taille</td><td>${Math.round(r.w)} × ${Math.round(r.h)} px</td></tr></table></div>`;
+      h += html`<div class="row"><button class="btn danger" data-act="delete">Supprimer le bâtiment</button></div>`;
+      return brut(h); // h : html`…` concaténés
     }
     const st = S.engine.deviceState(d.id);
-    h += `<div class="section status-line">${statusPill(st)}${st.power !== undefined ? `<b class="big">${dbm(st.power)}</b>` : ''}</div>`;
-    if (d.parent) h += `<p class="loc">📍 ${esc(locationText(d))}</p>`;
+    h += html`<div class="section status-line">${statusPill(st)}${st.power !== undefined ? html`<b class="big">${dbm(st.power)}</b>` : ''}</div>`;
+    if (d.parent) h += html`<p class="loc">📍 ${(locationText(d))}</p>`;
     h += faultEditor(d, false);
-    if (S.mode === 'fault' && def.config) h += `<p class="muted small">${TEACHER && !S.exam ? 'Pannes de configuration (VLAN, autorisation, PPPoE, DHCP…) : onglet « Configuration ».' : 'Une erreur de configuration (VLAN, autorisation, PPPoE, DHCP…) se corrige dans l\'onglet « Configuration ».'}</p>`;
-    h += `<div class="section"><h4>Paramètres</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev')).join('')}</div></div>`;
+    if (S.mode === 'fault' && def.config) h += html`<p class="muted small">${TEACHER && !S.exam ? 'Pannes de configuration (VLAN, autorisation, PPPoE, DHCP…) : onglet « Configuration ».' : 'Une erreur de configuration (VLAN, autorisation, PPPoE, DHCP…) se corrige dans l\'onglet « Configuration ».'}</p>`;
+    h += html`<div class="section"><h4>Paramètres</h4><div class="form-grid">${def.props.map(f => fieldHTML(f, d.props[f.key], 'dev'))}</div></div>`;
     // ports
     const ports = portsOf(d);
     const rows = [];
     const portRow = (p, k, side) => {
       const link = side === 'in' ? S.engine.inMap.get(d.id + '#' + k) : S.engine.outMap.get(d.id + '#' + k);
-      let peer = '<span class="muted">libre</span>', pw = '';
+      let peer = html`<span class="muted">libre</span>`, pw = '';
       if (link) {
         const o = devById(side === 'in' ? link.a.dev : link.b.dev);
         const op = side === 'in' ? portsOf(o).out[link.a.port] : portsOf(o).in[link.b.port];
-        peer = `<a href="#" data-sel-link="${link.id}">${esc(o.props.name)}</a> <small>${esc(op ? op.label : '')} · ${CABLES[link.type].short}</small>`;
+        peer = html`<a href="#" data-sel-link="${link.id}">${o.props.name}</a> <small>${op ? op.label : ''} · ${CABLES[link.type].short}</small>`;
       }
       if (p.kind === 'opt') {
         const r = side === 'in' ? (link ? S.engine.traceIn(d.id, k) : null) : S.engine.traceOut(d.id, k);
         const v = S.engine.power(r);
-        if (link || side === 'out') pw = r ? (r.dark ? '<span class="muted">sombre</span>' : `<span class="st-${portCode(d, side, r, v)}">${dbm(v)}</span>`) : '';
+        if (link || side === 'out') pw = r ? (r.dark ? html`<span class="muted">sombre</span>` : html`<span class="st-${portCode(d, side, r, v)}">${dbm(v)}</span>`) : '';
       }
-      if (link || ports[side].length <= 16) rows.push(`<tr><td><span class="pdot ${p.kind}"></span>${esc(p.label)}</td><td>${peer}</td><td class="num">${pw}</td></tr>`);
+      if (link || ports[side].length <= 16) rows.push(html`<tr><td><span class="pdot ${p.kind}"></span>${p.label}</td><td>${peer}</td><td class="num">${pw}</td></tr>`);
     };
     ports.in.forEach((p, k) => portRow(p, k, 'in'));
     ports.out.forEach((p, k) => portRow(p, k, 'out'));
-    if (rows.length) h += `<div class="section"><h4>Ports & raccordements <small>(${ports.in.length} entrée(s), ${ports.out.length} sortie(s))</small></h4><table class="ports">${rows.join('')}</table>${ports.in.length + ports.out.length > 32 ? '<p class="muted small">Seuls les ports raccordés sont listés.</p>' : ''}</div>`;
-    h += `<div class="row"><button class="btn" data-act="bilan">Voir le bilan optique</button><button class="btn" data-act="dup">Dupliquer</button><button class="btn danger" data-act="delete">Supprimer</button></div>`;
-    return h;
+    if (rows.length) h += html`<div class="section"><h4>Ports & raccordements <small>(${ports.in.length} entrée(s), ${ports.out.length} sortie(s))</small></h4><table class="ports">${rows}</table>${ports.in.length + ports.out.length > 32 ? html`<p class="muted small">Seuls les ports raccordés sont listés.</p>` : ''}</div>`;
+    h += html`<div class="row"><button class="btn" data-act="bilan">Voir le bilan optique</button><button class="btn" data-act="dup">Dupliquer</button><button class="btn danger" data-act="delete">Supprimer</button></div>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   /* ---------------- Configuration (couche service) ---------------- */
   const ROW_DEFAULTS = { onts: { sn: '', profile: 'trio' }, accounts: { login: '', password: '' }, ports: { enabled: false, profile: 'internet-1g' } };
 
   function profileSelect(val, attrs) {
-    return `<select ${attrs}>${Object.entries(P.PROFILES).map(([k, p]) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>`;
+    return html`<select ${attrs}>${Object.entries(P.PROFILES).map(([k, p]) => html`<option value="${k}" ${k === val ? 'selected' : ''}>${p.label}</option>`)}</select>`;
   }
 
   function svcPill(r) {
-    if (!r || !r.evaluated) return '<span class="pill st-nc">Non évalué</span>';
-    return r.ok ? '<span class="pill st-ok">En service</span>' : '<span class="pill st-los">En défaut</span>';
+    if (!r || !r.evaluated) return html`<span class="pill st-nc">Non évalué</span>`;
+    return r.ok ? html`<span class="pill st-ok">En service</span>` : html`<span class="pill st-los">En défaut</span>`;
   }
 
   function stepsHTML(r) {
-    let h = `<ol class="svc-steps">${r.steps.map(s => `<li class="${s.ok ? 'ok' : 'ko'}"><b>${esc(s.label)}</b><small>${esc(s.detail)}</small></li>`).join('')}</ol>`;
+    let h = html`<ol class="svc-steps">${r.steps.map(s => html`<li class="${s.ok ? 'ok' : 'ko'}"><b>${s.label}</b><small>${s.detail}</small></li>`)}</ol>`;
     if (!r.ok && r.steps.length) h += '<p class="muted small">Les étapes suivantes ne sont pas vérifiées tant que celle-ci est en défaut.</p>';
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   function terminalPanelHTML(d) {
     const r = S.services.terminals.get(d.id);
     if (!r) return '';
-    let h = `<div class="section"><h4>Service ${esc(r.label)}</h4><div class="status-line">${svcPill(r)}${r.ok ? `<b>${SV.nf(r.debit.down)} Mbit/s ↓ · ${SV.nf(r.debit.up)} Mbit/s ↑</b>` : ''}</div>`;
-    if (!r.evaluated) return h + `<p class="muted">${esc(r.reason)}</p></div>`;
-    if (r.ok) h += `<table class="kv"><tr><td>Adresse IP</td><td>${esc(r.ip)}</td></tr><tr><td>Débit maximal</td><td>${esc(r.debit.note)}</td></tr></table>`;
-    return h + `<h5>Diagnostic pas à pas</h5>${stepsHTML(r)}</div>`;
+    let h = html`<div class="section"><h4>Service ${r.label}</h4><div class="status-line">${svcPill(r)}${r.ok ? html`<b>${SV.nf(r.debit.down)} Mbit/s ↓ · ${SV.nf(r.debit.up)} Mbit/s ↑</b>` : ''}</div>`;
+    if (!r.evaluated) return html`${brut(h) /* h : html`…` concaténés */}<p class="muted">${r.reason}</p></div>`;
+    if (r.ok) h += html`<table class="kv"><tr><td>Adresse IP</td><td>${r.ip}</td></tr><tr><td>Débit maximal</td><td>${r.debit.note}</td></tr></table>`;
+    return html`${brut(h) /* h : html`…` concaténés */}<h5>Diagnostic pas à pas</h5>${stepsHTML(r)}</div>`;
   }
 
   function boxPanelHTML(d) {
     const w = S.services.boxes.get(d.id);
     let h = '<div class="section"><h4>État de la Box</h4>';
     if (!S.services.active) return h + '<p class="muted">Couche service non évaluée : aucun routeur de collecte raccordé.</p></div>';
-    h += `<table class="kv"><tr><td>Session WAN</td><td>${w ? (w.ok ? `<span class="st-ok">Connectée</span> · ${esc(w.ip)} (${esc(SV.MODE_LABEL[w.mode])})` : `<span class="st-los">Échec</span> · ${esc(w.reason)}`) : '<span class="muted">Non testée (voir les appareils)</span>'}</td></tr>`;
+    h += html`<table class="kv"><tr><td>Session WAN</td><td>${w ? (w.ok ? html`<span class="st-ok">Connectée</span> · ${w.ip} (${SV.MODE_LABEL[w.mode]})` : html`<span class="st-los">Échec</span> · ${w.reason}`) : html`<span class="muted">Non testée (voir les appareils)</span>`}</td></tr>`;
     portsOf(d).out.forEach((p, k) => {
       const l = S.engine.outMap.get(d.id + '#' + k);
       const t = l ? devById(l.b.dev) : null;
       const r = t ? S.services.terminals.get(t.id) : null;
-      if (r) h += `<tr><td>${esc(p.label)}</td><td>${esc(t.props.name)} · ${esc(r.label)} ${r.ok ? `<span class="st-ok">✓</span> ${esc(r.ip)}` : `<span class="st-los">✗</span> <small>${esc(r.reason)}</small>`}</td></tr>`;
+      if (r) h += html`<tr><td>${p.label}</td><td>${t.props.name} · ${r.label} ${r.ok ? html`<span class="st-ok">✓</span> ${r.ip}` : html`<span class="st-los">✗</span> <small>${r.reason}</small>`}</td></tr>`;
     });
     return h + '</table></div>';
   }
 
   function ontPanelHTML(d) {
     const o = S.services.onts.get(d.id);
-    let h = `<div class="section"><h4>Raccordement logique</h4><table class="kv"><tr><td>Numéro de série</td><td><code>${esc(o ? o.sn : SV.snOf(d))}</code></td></tr>`;
+    let h = html`<div class="section"><h4>Raccordement logique</h4><table class="kv"><tr><td>Numéro de série</td><td><code>${(o ? o.sn : SV.snOf(d))}</code></td></tr>`;
     if (o && o.head) {
       const isAon = o.head.type === 'switch_aon';
-      h += `<tr><td>Équipement de tête</td><td>${esc(o.head.props.name)} · ${isAon ? 'SFP' : 'PON'} ${o.port + 1}</td></tr>`;
-      if (o.auth) h += `<tr><td>${isAon ? 'Port' : 'Autorisation'}</td><td>${o.auth.ok ? `<span class="st-ok">${isAon ? 'Activé' : o.auth.how === 'auto' ? 'Automatique' : 'Déclarée'}</span> · ${esc(P.PROFILES[o.profile] ? P.PROFILES[o.profile].label : '')}` : `<span class="st-los">${isAon ? 'Port désactivé' : 'Non déclarée sur l\'OLT'}</span>`}</td></tr>`;
+      h += html`<tr><td>Équipement de tête</td><td>${o.head.props.name} · ${isAon ? 'SFP' : 'PON'} ${o.port + 1}</td></tr>`;
+      if (o.auth) h += html`<tr><td>${isAon ? 'Port' : 'Autorisation'}</td><td>${o.auth.ok ? html`<span class="st-ok">${isAon ? 'Activé' : o.auth.how === 'auto' ? 'Automatique' : 'Déclarée'}</span> · ${P.PROFILES[o.profile] ? P.PROFILES[o.profile].label : ''}` : html`<span class="st-los">${isAon ? 'Port désactivé' : 'Non déclarée sur l\'OLT'}</span>`}</td></tr>`;
     } else h += '<tr><td>Équipement de tête</td><td class="muted">Aucun (pas de liaison optique vers un OLT ou un switch AON)</td></tr>';
     return h + '</table></div>';
   }
@@ -1087,10 +1088,10 @@
   function headPanelHTML(d) {
     const hd = S.services.heads.get(d.id);
     let h = '<div class="section"><h4>Raccordement au réseau de collecte</h4><table class="kv">';
-    h += `<tr><td>Routeur de collecte</td><td>${hd && hd.collecte ? `<span class="st-ok">${esc(hd.collecte.props.name)}</span>` : '<span class="st-los">Non relié</span> <small>(câble « Lien de collecte 10 GbE » vers l\'uplink)</small>'}</td></tr>`;
+    h += html`<tr><td>Routeur de collecte</td><td>${hd && hd.collecte ? html`<span class="st-ok">${hd.collecte.props.name}</span>` : html`<span class="st-los">Non relié</span> <small>(câble « Lien de collecte 10 GbE » vers l'uplink)</small>`}</td></tr>`;
     if (hd) {
       const up = hd.onts.filter(o => o.up).length;
-      h += `<tr><td>${d.type === 'olt' ? 'ONT en ligne' : 'Abonnés raccordés'}</td><td>${up} / ${hd.onts.length}</td></tr>`;
+      h += html`<tr><td>${d.type === 'olt' ? 'ONT en ligne' : 'Abonnés raccordés'}</td><td>${up} / ${hd.onts.length}</td></tr>`;
     }
     return h + '</table></div>';
   }
@@ -1104,11 +1105,11 @@
       if (!t) return;
       n++;
       const hd = S.services.heads.get(t.id);
-      h += `<tr><td>${esc(p.label)}</td><td>${esc(t.props.name)}${hd ? ` · ${hd.onts.filter(o => o.up).length} abonné(s) en ligne` : ''}</td></tr>`;
+      h += html`<tr><td>${p.label}</td><td>${t.props.name}${hd ? ` · ${hd.onts.filter(o => o.up).length} abonné(s) en ligne` : ''}</td></tr>`;
     });
     const sessions = [...S.services.boxes.values()].filter(w => w.ok).length;
     if (!n) h += '<tr><td colspan="2" class="muted">Aucun lien de collecte : reliez un port 10G à l\'uplink d\'un OLT ou d\'un switch AON.</td></tr>';
-    h += `<tr><td>Sessions WAN ouvertes</td><td>${sessions}</td></tr>`;
+    h += html`<tr><td>Sessions WAN ouvertes</td><td>${sessions}</td></tr>`;
     return h + '</table></div>';
   }
 
@@ -1116,27 +1117,27 @@
     const list = d.props.onts || [];
     let h = '<p class="muted small">Déclarez chaque ONT par son numéro de série (inscrit sur l\'étiquette de l\'ONT) et choisissez son profil de service.</p>';
     h += '<table class="cfg-table"><tr><th>N° de série</th><th>Profil</th><th></th></tr>';
-    list.forEach((e, i) => { h += `<tr><td><input type="text" data-row="onts" data-i="${i}" data-f="sn" value="${esc(e.sn)}" spellcheck="false" placeholder="ex. OPTI1A2B3C4D"></td><td>${profileSelect(e.profile, `data-row="onts" data-i="${i}" data-f="profile"`)}</td><td><button class="btn icon small" data-row-del="onts" data-i="${i}" title="Retirer cette ONT" aria-label="Retirer">✕</button></td></tr>`; });
+    list.forEach((e, i) => { h += html`<tr><td><input type="text" data-row="onts" data-i="${i}" data-f="sn" value="${e.sn}" spellcheck="false" placeholder="ex. OPTI1A2B3C4D"></td><td>${profileSelect(e.profile, html`data-row="onts" data-i="${i}" data-f="profile"`)}</td><td><button class="btn icon small" data-row-del="onts" data-i="${i}" title="Retirer cette ONT" aria-label="Retirer">✕</button></td></tr>`; });
     if (!list.length) h += '<tr><td colspan="3" class="muted">Aucune ONT déclarée.</td></tr>';
     h += '</table><div class="row"><button class="btn small" data-row-add="onts">+ Déclarer une ONT</button></div>';
     const hd = S.services && S.services.heads.get(d.id);
     const seen = hd ? hd.onts.filter(o => o.up) : [];
     h += '<h5>ONT détectées sur les ports PON</h5>';
-    if (!seen.length) return h + '<p class="muted small">Aucune ONT détectée. Une ONT n\'apparaît que si elle reçoit assez de lumière.</p>';
+    if (!seen.length) return brut(h + '<p class="muted small">Aucune ONT détectée. Une ONT n\'apparaît que si elle reçoit assez de lumière.</p>'); // h : html`…` concaténés
     h += '<table class="cfg-table"><tr><th>ONT</th><th>N° de série</th><th>Port</th><th></th></tr>';
     seen.forEach(o => {
       const declared = list.some(e => String(e.sn || '').trim().toUpperCase() === o.sn);
-      h += `<tr><td>${esc(o.name)}</td><td><code>${esc(o.sn)}</code></td><td>PON ${o.port + 1}</td><td>${declared ? '<span class="st-ok">Déclarée</span>' : `<button class="btn small" data-authorize="${esc(o.sn)}">Autoriser</button>`}</td></tr>`;
+      h += html`<tr><td>${o.name}</td><td><code>${o.sn}</code></td><td>PON ${o.port + 1}</td><td>${declared ? html`<span class="st-ok">Déclarée</span>` : html`<button class="btn small" data-authorize="${o.sn}">Autoriser</button>`}</td></tr>`;
     });
-    return h + '</table>';
+    return brut(h + '</table>'); // h : html`…` concaténés
   }
 
   function accountTableHTML(d) {
     const list = d.props.accounts || [];
     let h = '<h5>Comptes PPPoE des abonnés</h5><table class="cfg-table"><tr><th>Identifiant</th><th>Mot de passe</th><th></th></tr>';
-    list.forEach((a, i) => { h += `<tr><td><input type="text" data-row="accounts" data-i="${i}" data-f="login" value="${esc(a.login)}" spellcheck="false"></td><td><input type="text" data-row="accounts" data-i="${i}" data-f="password" value="${esc(a.password)}" spellcheck="false"></td><td><button class="btn icon small" data-row-del="accounts" data-i="${i}" title="Supprimer ce compte" aria-label="Supprimer">✕</button></td></tr>`; });
+    list.forEach((a, i) => { h += html`<tr><td><input type="text" data-row="accounts" data-i="${i}" data-f="login" value="${a.login}" spellcheck="false"></td><td><input type="text" data-row="accounts" data-i="${i}" data-f="password" value="${a.password}" spellcheck="false"></td><td><button class="btn icon small" data-row-del="accounts" data-i="${i}" title="Supprimer ce compte" aria-label="Supprimer">✕</button></td></tr>`; });
     if (!list.length) h += '<tr><td colspan="3" class="muted">Aucun compte.</td></tr>';
-    return h + '</table><div class="row"><button class="btn small" data-row-add="accounts">+ Ajouter un compte</button></div>';
+    return brut(h + '</table><div class="row"><button class="btn small" data-row-add="accounts">+ Ajouter un compte</button></div>'); // h : html`…` concaténés
   }
 
   function aonPortsHTML(d) {
@@ -1147,37 +1148,37 @@
     for (let k = 0; k < +d.props.sfpPorts; k++) {
       const c = Object.assign({}, ROW_DEFAULTS.ports, ports[k] || {});
       const who = onts.find(([, o]) => o.port === k);
-      h += `<tr><td>SFP ${k + 1}</td><td><input type="checkbox" data-row="ports" data-i="${k}" data-f="enabled" ${c.enabled ? 'checked' : ''} aria-label="Port SFP ${k + 1} actif"></td><td>${profileSelect(c.profile, `data-row="ports" data-i="${k}" data-f="profile"`)}</td><td>${who ? esc(devById(who[0]).props.name) : '<span class="muted">—</span>'}</td></tr>`;
+      h += html`<tr><td>SFP ${k + 1}</td><td><input type="checkbox" data-row="ports" data-i="${k}" data-f="enabled" ${c.enabled ? 'checked' : ''} aria-label="Port SFP ${k + 1} actif"></td><td>${profileSelect(c.profile, html`data-row="ports" data-i="${k}" data-f="profile"`)}</td><td>${who ? (devById(who[0]).props.name) : html`<span class="muted">—</span>`}</td></tr>`;
     }
-    return h + '</table>';
+    return brut(h + '</table>'); // h : html`…` concaténés
   }
 
   function cfgFieldsHTML(d, def) {
     let h = '', open = false;
     const close = () => { if (open) { h += '</div></div>'; open = false; } };
     for (const f of def.config) {
-      if (f.group) { close(); h += `<div class="section"><h4>${esc(f.group)}</h4><div class="form-grid">`; open = true; continue; }
+      if (f.group) { close(); h += html`<div class="section"><h4>${f.group}</h4><div class="form-grid">`; open = true; continue; }
       if (f.show && !f.show(d.props)) continue;
-      if (f.type === 'ontTable') h += `<div>${ontTableHTML(d)}</div>`;
-      else if (f.type === 'accountTable') h += `<div>${accountTableHTML(d)}</div>`;
-      else if (f.type === 'aonPorts') h += `<div>${aonPortsHTML(d)}</div>`;
+      if (f.type === 'ontTable') h += html`<div>${ontTableHTML(d)}</div>`;
+      else if (f.type === 'accountTable') h += html`<div>${accountTableHTML(d)}</div>`;
+      else if (f.type === 'aonPorts') h += html`<div>${aonPortsHTML(d)}</div>`;
       else h += fieldHTML(f, d.props[f.key], 'cfg');
     }
     close();
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   function servicesTableHTML() {
     const rows = S.topo.devices.filter(d => SV.TERMINAL_SERVICE[d.type]).map(d => ({ d, r: S.services.terminals.get(d.id) })).filter(x => x.r && x.r.evaluated);
-    if (!rows.length) return '<p class="muted small">Aucun appareil abonné (PC, décodeur, téléphone) raccordé.</p>';
-    return `<table class="cfg-table svc-table"><tr><th>Appareil</th><th>Service</th><th>État</th></tr>${rows.map(({ d, r }) => `<tr><td><a href="#" data-sel-dev="${d.id}">${esc(d.props.name)}</a></td><td>${esc(r.label)}</td><td>${r.ok ? `<span class="st-ok">✓ ${SV.nf(r.debit.down)} Mbit/s</span>` : `<span class="st-los">✗</span> <small>${esc(r.reason)}</small>`}</td></tr>`).join('')}</table>`;
+    if (!rows.length) return html`<p class="muted small">Aucun appareil abonné (PC, décodeur, téléphone) raccordé.</p>`;
+    return html`<table class="cfg-table svc-table"><tr><th>Appareil</th><th>Service</th><th>État</th></tr>${rows.map(({ d, r }) => html`<tr><td><a href="#" data-sel-dev="${d.id}">${d.props.name}</a></td><td>${r.label}</td><td>${r.ok ? html`<span class="st-ok">✓ ${SV.nf(r.debit.down)} Mbit/s</span>` : html`<span class="st-los">✗</span> <small>${r.reason}</small>`}</td></tr>`)}</table>`;
   }
 
   const CFG_ARRAY_LABEL = { onts: 'Liste des ONT autorisées', accounts: 'Comptes PPPoE', ports: 'Ports SFP' };
   function cfgFaultEditor(d) {
     const f = d.cfgFault, def = f && SV.CFG_FAULTS[f.type];
     if (S.mode !== 'fault' || !TEACHER || S.exam) {
-      if (f && !f.hidden) return `<div class="alert err"><b>Panne de configuration :</b> ${esc(def.label)}. <small>(Corrigez la configuration ci-dessous${TEACHER ? ', ou réparez en mode « Simulation de pannes »' : ''}.)</small></div>`;
+      if (f && !f.hidden) return html`<div class="alert err"><b>Panne de configuration :</b> ${def.label}. <small>(Corrigez la configuration ci-dessous${TEACHER ? ', ou réparez en mode « Simulation de pannes »' : ''}.)</small></div>`;
       return '';
     }
     
@@ -1188,10 +1189,10 @@
     if (!d || isContainer(d)) {
       let h = '<div class="insp-head"><div><b>Configuration & services</b><small>Sélectionnez un équipement actif : routeur de collecte, OLT, switch AON, ONT, Box ou appareil.</small></div></div>';
       if (!S.services.active) return h + '<p class="muted">La couche service n\'est évaluée que lorsqu\'un <b>routeur de collecte</b> est relié par un « Lien de collecte 10 GbE » à un OLT ou à un switch AON. Voir la documentation : <a href="#" data-doc-link="svc-intro">Équipements actifs & services</a>.</p>';
-      return h + `<div class="section"><h4>Services des abonnés</h4>${servicesTableHTML()}</div>`;
+      return html`${brut(h) /* h : html`…` concaténés */}<div class="section"><h4>Services des abonnés</h4>${servicesTableHTML()}</div>`;
     }
     const def = CATALOG[d.type];
-    let h = `<div class="insp-head"><span class="chip" style="background:${def.color}">${def.short}</span><div><b>${esc(d.props.name)}</b><small>${esc(def.label)}</small></div></div>`;
+    let h = html`<div class="insp-head"><span class="chip" style="background:${def.color}">${def.short}</span><div><b>${d.props.name}</b><small>${def.label}</small></div></div>`;
     if (!def.config) return h + '<p class="muted">Équipement passif ou sans configuration logique : ses réglages physiques sont dans l\'onglet « Propriétés ».</p>';
     h += cfgFaultEditor(d);
     if (SV.TERMINAL_SERVICE[d.type]) h += terminalPanelHTML(d);
@@ -1199,7 +1200,7 @@
     else if (d.type === 'ont') h += ontPanelHTML(d);
     else if (d.type === 'olt' || d.type === 'switch_aon') h += headPanelHTML(d);
     else if (d.type === 'collecte') h += collectePanelHTML(d);
-    return h + cfgFieldsHTML(d, def);
+    return html`${brut(h) /* h : html`…` concaténés */}${cfgFieldsHTML(d, def)}`;
   }
 
   function linkPropsHTML(l) {
@@ -1208,69 +1209,69 @@
     const A = devById(l.a.dev), B = devById(l.b.dev);
     const li = S.engine.lengthInfo(l);
     const ls = S.engine.linkState(l);
-    let h = `<div class="insp-head"><span class="chip" style="background:${l.type === 'patch' ? P.connectorColor(l.connector) : c.color};color:#111">${esc(c.short)}</span><div><b>${esc(c.label)}</b><small>${esc(A.props.name)} → ${esc(B.props.name)}</small></div></div>`;
-    h += `<p class="muted">${esc(c.help)}</p>`;
-    if (c.kind === 'opt') h += `<div class="section status-line">${statusPill(ls.code === 'dark' ? { code: 'nc', label: 'Pas de lumière (aucune source)' } : { code: ls.code, label: ls.label || 'LOS' })}${ls.power !== undefined && ls.power !== null ? `<b class="big">${dbm(ls.power)}</b><small>à l'arrivée</small>` : ''}</div>`;
-    else h += `<div class="section status-line">${statusPill(ls.up ? { code: 'ok', label: c.kind === 'up' ? 'Lien de collecte actif (10 Gbit/s)' : 'Lien Ethernet actif' } : { code: 'los', label: ls.reason || 'Lien inactif' })}</div>`;
+    let h = html`<div class="insp-head"><span class="chip" style="background:${l.type === 'patch' ? P.connectorColor(l.connector) : c.color};color:#111">${c.short}</span><div><b>${c.label}</b><small>${A.props.name} → ${B.props.name}</small></div></div>`;
+    h += html`<p class="muted">${c.help}</p>`;
+    if (c.kind === 'opt') h += html`<div class="section status-line">${statusPill(ls.code === 'dark' ? { code: 'nc', label: 'Pas de lumière (aucune source)' } : { code: ls.code, label: ls.label || 'LOS' })}${ls.power !== undefined && ls.power !== null ? html`<b class="big">${dbm(ls.power)}</b><small>à l'arrivée</small>` : ''}</div>`;
+    else h += html`<div class="section status-line">${statusPill(ls.up ? { code: 'ok', label: c.kind === 'up' ? 'Lien de collecte actif (10 Gbit/s)' : 'Lien Ethernet actif' } : { code: 'los', label: ls.reason || 'Lien inactif' })}</div>`;
     
     h += faultEditor(l, true);
     const outOpts = portsOf(A).out.map((p, k) => [p, k]).filter(([p, k]) => p.kind === c.kind && (k === l.a.port || !S.engine.outMap.has(A.id + '#' + k)));
     const inOpts = portsOf(B).in.map((p, k) => [p, k]).filter(([p, k]) => p.kind === c.kind && (k === l.b.port || !S.engine.inMap.has(B.id + '#' + k)));
-    h += `<div class="section"><h4>Raccordement</h4><div class="form-grid">
-      <label>Port amont (${esc(A.props.name)})<select data-lk="aport">${outOpts.map(([p, k]) => `<option value="${k}" ${k === l.a.port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>
-      <label>Port aval (${esc(B.props.name)})<select data-lk="bport">${inOpts.map(([p, k]) => `<option value="${k}" ${k === l.b.port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>`;
+    h += html`<div class="section"><h4>Raccordement</h4><div class="form-grid">
+      <label>Port amont (${A.props.name})<select data-lk="aport">${outOpts.map(([p, k]) => html`<option value="${k}" ${k === l.a.port ? 'selected' : ''}>${p.label}</option>`)}</select></label>
+      <label>Port aval (${B.props.name})<select data-lk="bport">${inOpts.map(([p, k]) => html`<option value="${k}" ${k === l.b.port ? 'selected' : ''}>${p.label}</option>`)}</select></label>`;
     const autoOK = li.auto;
-    h += `<label>Longueur ${l.autoLength && autoOK ? '(calculée)' : ''}<div class="inline"><input type="number" data-lk="length" min="0" step="any" value="${l.autoLength && autoOK ? li.base : l.length}" ${l.autoLength && autoOK ? 'disabled' : ''}><span class="unit">m</span></div></label>`;
-    if (l.type === 'riser' || l.type === 'lszh') h += `<label class="check"><input type="checkbox" data-lk="autoLength" ${l.autoLength ? 'checked' : ''}> Longueur auto (étages)</label>`;
+    h += html`<label>Longueur ${l.autoLength && autoOK ? '(calculée)' : ''}<div class="inline"><input type="number" data-lk="length" min="0" step="any" value="${l.autoLength && autoOK ? li.base : l.length}" ${l.autoLength && autoOK ? 'disabled' : ''}><span class="unit">m</span></div></label>`;
+    if (l.type === 'riser' || l.type === 'lszh') h += html`<label class="check"><input type="checkbox" data-lk="autoLength" ${l.autoLength ? 'checked' : ''}> Longueur auto (étages)</label>`;
         if (c.kind === 'opt') {
-      const jo = v => Object.entries(JOINTS).map(([k, j]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(j.label)}</option>`).join('');
-      h += `<label>Raccordement amont<select data-lk="jointA">${jo(l.jointA)}</select></label><label>Raccordement aval<select data-lk="jointB">${jo(l.jointB)}</select></label>`;
-      if (l.type === 'patch') h += `<label>Connecteurs<select data-lk="connector">${P.CONNECTORS.map(x => `<option ${x === l.connector ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Type<select data-lk="duplex">${['Simplex', 'Duplex'].map(x => `<option ${x === l.duplex ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
-      else h += `<label>Capacité<div class="inline"><select data-lk="fibers">${[1, 2, 4, 6, 12, 24, 48, 72, 144].map(n => `<option ${n === +l.fibers ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="unit">FO</span></div></label>`;
+      const jo = v => Object.entries(JOINTS).map(([k, j]) => html`<option value="${k}" ${k === v ? 'selected' : ''}>${j.label}</option>`);
+      h += html`<label>Raccordement amont<select data-lk="jointA">${jo(l.jointA)}</select></label><label>Raccordement aval<select data-lk="jointB">${jo(l.jointB)}</select></label>`;
+      if (l.type === 'patch') h += html`<label>Connecteurs<select data-lk="connector">${P.CONNECTORS.map(x => html`<option ${x === l.connector ? 'selected' : ''}>${x}</option>`)}</select></label><label>Type<select data-lk="duplex">${['Simplex', 'Duplex'].map(x => html`<option ${x === l.duplex ? 'selected' : ''}>${x}</option>`)}</select></label>`;
+      else h += html`<label>Capacité<div class="inline"><select data-lk="fibers">${[1, 2, 4, 6, 12, 24, 48, 72, 144].map(n => html`<option ${n === +l.fibers ? 'selected' : ''}>${n}</option>`)}</select><span class="unit">FO</span></div></label>`;
     }
     h += '</div></div>';
     if (c.kind === 'opt') {
       const lambda = (ls.res && ls.res.lambda) || 1310;
       const seg = S.engineRef.linkSegment(l, lambda); // mode recette : valeurs de référence
-      h += `<div class="section"><h4>Pertes du câble à ${lambda} nm</h4><table class="kv">`;
-      seg.items.filter(it => !it.hidden).forEach(it => { h += `<tr><td>${esc(it.label)}</td><td class="num">${isFinite(it.loss) ? fmt(it.loss, 3) + ' dB' : '<b class="st-los">∞</b>'}</td></tr>`; });
-      h += `<tr class="total"><td>Total câble</td><td class="num">${fmt(seg.items.filter(it => !it.hidden).reduce((s, it) => s + (isFinite(it.loss) ? it.loss : 0), 0), 3)} dB</td></tr></table>`;
-      if (li.auto) h += `<p class="muted small">Colonne montante : ${Math.abs(A.floor - B.floor)} niveau(x) × ${fmt(devById(A.parent).props.floorHeight, 1)} m.</p>`;
-      seg.warnings.forEach(w => { h += `<div class="alert warn">${esc(w)}</div>`; });
+      h += html`<div class="section"><h4>Pertes du câble à ${lambda} nm</h4><table class="kv">`;
+      seg.items.filter(it => !it.hidden).forEach(it => { h += html`<tr><td>${it.label}</td><td class="num">${isFinite(it.loss) ? fmt(it.loss, 3) + ' dB' : html`<b class="st-los">∞</b>`}</td></tr>`; });
+      h += html`<tr class="total"><td>Total câble</td><td class="num">${fmt(seg.items.filter(it => !it.hidden).reduce((s, it) => s + (isFinite(it.loss) ? it.loss : 0), 0), 3)} dB</td></tr></table>`;
+      if (li.auto) h += html`<p class="muted small">Colonne montante : ${Math.abs(A.floor - B.floor)} niveau(x) × ${fmt(devById(A.parent).props.floorHeight, 1)} m.</p>`;
+      seg.warnings.forEach(w => { h += html`<div class="alert warn">${w}</div>`; });
       h += '</div>';
-    } else if (+l.length > P.ETH_MAX) h += `<div class="alert warn">Lien cuivre de ${l.length} m : la limite Ethernet est de 100 m.</div>`;
-    h += `<div class="row"><button class="btn danger" data-act="delete">Supprimer le câble</button></div>`;
-    return h;
+    } else if (+l.length > P.ETH_MAX) h += html`<div class="alert warn">Lien cuivre de ${l.length} m : la limite Ethernet est de 100 m.</div>`;
+    h += html`<div class="row"><button class="btn danger" data-act="delete">Supprimer le câble</button></div>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   function overviewHTML() {
     const n = S.topo.devices.filter(d => !isContainer(d)).length;
     const nb = S.topo.devices.filter(d => isContainer(d) && !isRoom(d)).length;
     const nr = S.topo.devices.filter(isRoom).length;
-    let h = `<div class="insp-head"><div><b>Aucune sélection</b><small>Cliquez sur un équipement, un câble ou un bâtiment</small></div></div>`;
-    h += `<div class="section"><h4>Topologie</h4><table class="kv"><tr><td>Équipements</td><td>${n}</td></tr><tr><td>Bâtiments</td><td>${nb}${nr ? ` (${nr} ${nr > 1 ? 'locaux' : 'local'})` : ''}</td></tr><tr><td>Câbles</td><td>${S.topo.links.length}</td></tr>`;
+    let h = html`<div class="insp-head"><div><b>Aucune sélection</b><small>Cliquez sur un équipement, un câble ou un bâtiment</small></div></div>`;
+    h += html`<div class="section"><h4>Topologie</h4><table class="kv"><tr><td>Équipements</td><td>${n}</td></tr><tr><td>Bâtiments</td><td>${nb}${nr ? ` (${nr} ${nr > 1 ? 'locaux' : 'local'})` : ''}</td></tr><tr><td>Câbles</td><td>${S.topo.links.length}</td></tr>`;
     
     const onts = S.topo.devices.filter(d => P.isReceiver(d));
     if (onts.length) {
       const c = { ok: 0, weak: 0, los: 0, sat: 0, nc: 0, dark: 0 };
       onts.forEach(o => { const s = S.engine.deviceState(o.id); c[s.code] = (c[s.code] || 0) + 1; });
-      h += `<tr><td>Récepteurs (ONT, switchs, SFP)</td><td><span class="st-ok">${c.ok} OK</span> · <span class="st-weak">${c.weak} faibles</span> · <span class="st-los">${c.los + c.sat} LOS/sat.</span></td></tr>`;
+      h += html`<tr><td>Récepteurs (ONT, switchs, SFP)</td><td><span class="st-ok">${c.ok} OK</span> · <span class="st-weak">${c.weak} faibles</span> · <span class="st-los">${c.los + c.sat} LOS/sat.</span></td></tr>`;
     }
     h += '</table></div>';
     const w = S.engine.warnings();
-    if (w.length) h += `<div class="section"><h4>Alertes d'ingénierie</h4>${w.map(x => `<div class="alert warn"><a href="#" data-sel-link="${x.id}">${esc(x.text)}</a></div>`).join('')}</div>`;
-    if (S.services && S.services.active) h += `<div class="section"><h4>Services des abonnés</h4>${servicesTableHTML()}<p class="muted small">Détail et configuration : onglet « Configuration ».</p></div>`;
+    if (w.length) h += html`<div class="section"><h4>Alertes d'ingénierie</h4>${w.map(x => html`<div class="alert warn"><a href="#" data-sel-link="${x.id}">${x.text}</a></div>`)}</div>`;
+    if (S.services && S.services.active) h += html`<div class="section"><h4>Services des abonnés</h4>${servicesTableHTML()}<p class="muted small">Détail et configuration : onglet « Configuration ».</p></div>`;
     if (S.exam) {
-      h += `<div class="section"><h4>Examen en cours</h4><p class="small">Le réseau est verrouillé : seuls les mesures, les réglages et les interventions sont permis. Vos actions sont enregistrées.</p>
+      h += html`<div class="section"><h4>Examen en cours</h4><p class="small">Le réseau est verrouillé : seuls les mesures, les réglages et les interventions sont permis. Vos actions sont enregistrées.</p>
       <div class="row"><button class="btn" data-act="exam-consignes">Consignes</button><button class="btn primary" data-act="exam-rendre">Rendre ma copie</button></div></div>`;
-      return h;
+      return brut(h); // h : html`…` concaténés
     }
-    h += `<div class="section"><h4>Démarrage rapide</h4><ol class="small">
+    h += html`<div class="section"><h4>Démarrage rapide</h4><ol class="small">
       <li>Glissez un <b>OLT</b>, un <b>ODF</b> et des équipements sur le canevas.</li>
       <li>Choisissez un <b>câble</b> dans la boîte à outils puis cliquez sur l'équipement amont et l'équipement aval.</li>
       <li>Passez en mode <b>Mesure / Test</b> pour utiliser photomètre, OTDR et VFL.</li>
       <li>Ou chargez un <a href="#" data-act="labs">TP prêt à l'emploi</a>.</li></ol></div>`;
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   /* ---------------- Bilan optique ---------------- */
@@ -1288,27 +1289,27 @@
     if (known && bu.utilise !== null) {
       const code = bu.reste < 0 ? 'los' : bu.tient ? 'ok' : 'weak';
       const adm = Math.max(0, Math.min(100, bu.admissible / bu.budget * 100));
-      h += `<div class="budget-gauge" title="Pertes calculées / budget optique"><div class="bg-track"><i class="st-${code}" style="width:${Math.min(100, Math.max(1, bu.utilise))}%"></i><b style="left:${adm}%" title="Pertes admissibles (marge de sécurité)"></b></div>
+      h += html`<div class="budget-gauge" title="Pertes calculées / budget optique"><div class="bg-track"><i class="st-${code}" style="width:${Math.min(100, Math.max(1, bu.utilise))}%"></i><b style="left:${adm}%" title="Pertes admissibles (marge de sécurité)"></b></div>
         <small>Budget utilisé : <b>${fmt(bu.utilise, 1)} %</b> — ${bu.reste < 0 ? 'pertes supérieures au budget : le récepteur ne capte pas le signal' : bu.tient ? `il reste ${fmt(bu.reste - bu.marge)} dB avant la marge de sécurité` : 'la marge de sécurité est entamée : signal faible'}</small></div>`;
     }
-    if (bu.classe) h += `<p class="small muted">Classe GPON <b>${esc(bu.classe.nom)}</b> de l'OLT : affaiblissement du réseau passif entre ${fmt(bu.classe.min, 0)} et ${fmt(bu.classe.max, 0)} dB (norme, pire cas)${known && bu.classeOk !== null ? ` → pertes de ${fmt(bu.pertes)} dB : <b class="st-${bu.classeOk ? 'ok' : 'los'}">${bu.classeEtat === 'sous-min' ? `sous le minimum de la classe (risque de saturation : ajouter un atténuateur)` : bu.classeOk ? 'conforme' : 'hors classe'}</b>` : ''}.</p>`;
-    return h;
+    if (bu.classe) h += html`<p class="small muted">Classe GPON <b>${bu.classe.nom}</b> de l'OLT : affaiblissement du réseau passif entre ${fmt(bu.classe.min, 0)} et ${fmt(bu.classe.max, 0)} dB (norme, pire cas)${known && bu.classeOk !== null ? html` → pertes de ${fmt(bu.pertes)} dB : <b class="st-${bu.classeOk ? 'ok' : 'los'}">${bu.classeEtat === 'sous-min' ? `sous le minimum de la classe (risque de saturation : ajouter un atténuateur)` : bu.classeOk ? 'conforme' : 'hors classe'}</b>` : ''}.</p>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   function bilanHTML() {
     const t = bilanTarget();
-    if (!t) return `<div class="insp-head"><div><b>Bilan optique</b><small>Sélectionnez un équipement récepteur (ONT, PTO, switch…) ou un câble.</small></div></div><p class="muted">Le bilan détaille, tronçon par tronçon, toutes les pertes entre la source (OLT / switch) et le point choisi : NRO, extérieur, ODF/PMI, colonne montante, PBO d'étage et branchement abonné.</p>` + recetteHTML();
+    if (!t) return html`<div class="insp-head"><div><b>Bilan optique</b><small>Sélectionnez un équipement récepteur (ONT, PTO, switch…) ou un câble.</small></div></div><p class="muted">Le bilan détaille, tronçon par tronçon, toutes les pertes entre la source (OLT / switch) et le point choisi : NRO, extérieur, ODF/PMI, colonne montante, PBO d'étage et branchement abonné.</p>${recetteHTML()}`;
     const E = S.engineRef, recette = E !== S.engine;
     const d = t.d;
     const ports = portsOf(d).in.map((p, k) => [p, k]).filter(([p, k]) => p.kind === 'opt' && E.inMap.has(d.id + '#' + k));
     let port = S.bilanPort !== null ? S.bilanPort : t.port;
     if (port === null) { const b = E.bestIn(d.id); port = b ? b.port : (ports[0] ? ports[0][1] : null); }
-    let h = `<div class="insp-head"><span class="chip" style="background:${CATALOG[d.type].color}">${CATALOG[d.type].short}</span><div><b>Bilan jusqu'à : ${esc(d.props.name)}</b>${d.parent ? `<small>📍 ${esc(locationText(d))}</small>` : ''}<small>Somme des pertes depuis la source</small></div></div>`;
+    let h = html`<div class="insp-head"><span class="chip" style="background:${CATALOG[d.type].color}">${CATALOG[d.type].short}</span><div><b>Bilan jusqu'à : ${d.props.name}</b>${d.parent ? html`<small>📍 ${(locationText(d))}</small>` : ''}<small>Somme des pertes depuis la source</small></div></div>`;
     if (recette) h += '<div class="alert info small">Mode recette réaliste : ce bilan est le <b>calcul théorique</b> (valeurs de référence). La puissance réellement reçue se mesure au photomètre ; comparez-les dans la fiche de recette (onglet Bilan optique, sans sélection).</div>';
-    if (ports.length > 1) h += `<label class="inline-label">Port d'entrée <select id="bilanPort">${ports.map(([p, k]) => `<option value="${k}" ${k === port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>`;
+    if (ports.length > 1) h += html`<label class="inline-label">Port d'entrée <select id="bilanPort">${ports.map(([p, k]) => html`<option value="${k}" ${k === port ? 'selected' : ''}>${p.label}</option>`)}</select></label>`;
     const res = port !== null ? E.traceIn(d.id, port) : null;
-    if (!ports.length) return h + `<div class="alert warn">Aucun câble optique n'arrive sur cet équipement.</div>`;
-    if (!res) return h + `<div class="alert warn">Aucun chemin optique continu n'arrive sur cet équipement (port non raccordé ou erreur de brassage en amont).</div>`;
+    if (!ports.length) return html`${brut(h) /* h : html`…` concaténés */}<div class="alert warn">Aucun câble optique n'arrive sur cet équipement.</div>`;
+    if (!res) return html`${brut(h) /* h : html`…` concaténés */}<div class="alert warn">Aucun chemin optique continu n'arrive sur cet équipement (port non raccordé ou erreur de brassage en amont).</div>`;
     const groups = new Map(CATEGORIES.map(c => [c, []]));
     let src = null;
     for (const seg of res.segments) {
@@ -1322,17 +1323,17 @@
     const total = res.loss;
     const maxG = Math.max(0.01, ...Array.from(groups.values()).map(g => g.reduce((s, x) => s + (isFinite(x.loss) ? x.loss || 0 : 0), 0)));
     h += '<table class="bilan">';
-    if (src) { const S0 = devById(src.id); h += `<tr class="src"><td>Émission ${esc(S0.props.name)} (${res.lambda} nm)</td><td class="num">${dbm(res.tx)}</td></tr>`; }
-    else h += `<tr class="src"><td colspan="2">Aucune source en amont (réseau « sombre ») — pertes seules</td></tr>`;
+    if (src) { const S0 = devById(src.id); h += html`<tr class="src"><td>Émission ${S0.props.name} (${res.lambda} nm)</td><td class="num">${dbm(res.tx)}</td></tr>`; }
+    else h += html`<tr class="src"><td colspan="2">Aucune source en amont (réseau « sombre ») — pertes seules</td></tr>`;
     let hiddenFault = false;
     for (const [cat, items] of groups) {
       if (!items.length) continue;
       const sub = items.reduce((s, x) => s + (x.loss !== null && isFinite(x.loss) ? x.loss : 0), 0);
       const inf = items.some(x => x.loss === Infinity);
-      h += `<tr class="cat"><td>${esc(cat)}<div class="bar"><i style="width:${inf ? 100 : Math.max(2, sub / maxG * 100)}%"></i></div></td><td class="num">${inf ? '∞' : fmt(sub, 3)} dB</td></tr>`;
+      h += html`<tr class="cat"><td>${cat}<div class="bar"><i style="width:${inf ? 100 : Math.max(2, sub / maxG * 100)}%"></i></div></td><td class="num">${inf ? '∞' : fmt(sub, 3)} dB</td></tr>`;
       items.forEach(x => {
         if (x.hidden) hiddenFault = true;
-        h += `<tr class="${x.fault && !x.hidden ? 'fault' : ''}"><td>${esc(x.label)}</td><td class="num">${x.hidden ? '?' : x.loss === Infinity ? '<b class="st-los">coupure</b>' : fmt(x.loss, 3)}</td></tr>`;
+        h += html`<tr class="${x.fault && !x.hidden ? 'fault' : ''}"><td>${x.label}</td><td class="num">${x.hidden ? '?' : x.loss === Infinity ? html`<b class="st-los">coupure</b>` : fmt(x.loss, 3)}</td></tr>`;
       });
     }
     h += '</table>';
@@ -1340,32 +1341,32 @@
     const sens = E.sensOf(d, res);
     const pw = E.power(res);
     const shownLoss = hiddenFault ? null : total;
-    h += `<table class="kv summary"><tr><td>Σ pertes${res.lost ? ' (avant l\'interruption)' : ''}</td><td class="num">${shownLoss === null ? '?' : fmt(shownLoss, 2) + ' dB'}</td></tr>
+    h += html`<table class="kv summary"><tr><td>Σ pertes${res.lost ? ' (avant l\'interruption)' : ''}</td><td class="num">${shownLoss === null ? '?' : fmt(shownLoss, 2) + ' dB'}</td></tr>
       <tr><td>Longueur optique totale</td><td class="num">${fmtLen(Math.round(res.length * 10) / 10)}</td></tr>`;
     if (!res.dark) {
-      h += `<tr><td>${recette ? 'Puissance calculée' : 'Puissance reçue'}</td><td class="num"><b>${res.lost ? 'LOS' : hiddenFault ? '→ mesurer' : dbm(pw)}</b></td></tr>
+      h += html`<tr><td>${recette ? 'Puissance calculée' : 'Puissance reçue'}</td><td class="num"><b>${res.lost ? 'LOS' : hiddenFault ? '→ mesurer' : dbm(pw)}</b></td></tr>
         <tr><td>Sensibilité ${sens.passive ? `(réf. ONT ${sens.ref})` : ''}</td><td class="num">${dbm(sens.sens)}</td></tr>`;
       const bu = E.budget(d, res);
-      h += `<tr class="budget"><td title="Pertes que la liaison peut supporter avant que le récepteur ne décroche">Budget optique <small>(P émise − sensibilité)</small></td><td class="num"><b>${fmt(bu.budget)} dB</b></td></tr>
+      h += html`<tr class="budget"><td title="Pertes que la liaison peut supporter avant que le récepteur ne décroche">Budget optique <small>(P émise − sensibilité)</small></td><td class="num"><b>${fmt(bu.budget)} dB</b></td></tr>
         <tr><td>Pertes admissibles <small>(budget − marge ${fmt(bu.marge, 0)} dB)</small></td><td class="num">${fmt(bu.admissible)} dB</td></tr>`;
       if (!res.lost && !hiddenFault) {
         const st = P.classify(pw, sens.sens, sens.over, sens.passive);
-        h += `<tr><td>Marge <small>(budget − pertes)</small></td><td class="num">${fmt(pw - sens.sens)} dB</td></tr><tr><td>Statut</td><td class="num">${statusPill(st)}</td></tr>`;
+        h += html`<tr><td>Marge <small>(budget − pertes)</small></td><td class="num">${fmt(pw - sens.sens)} dB</td></tr><tr><td>Statut</td><td class="num">${statusPill(st)}</td></tr>`;
       }
       h += '</table>' + budgetBarHTML(bu, !res.lost && !hiddenFault);
     } else h += '</table>';
     if (!res.dark && !res.lost && !hiddenFault) {
       const bu = E.budget(d, res);
-      h += `<p class="formula">P<sub>rx</sub> = ${dbm(res.tx)} − ${fmt(total)} dB = <b>${dbm(pw)}</b><br>Budget = ${dbm(res.tx)} − (${dbm(sens.sens)}) = ${fmt(bu.budget)} dB<br>Marge = ${fmt(bu.budget)} − ${fmt(total)} = <b>${fmt(bu.reste)} dB</b></p>`;
+      h += html`<p class="formula">P<sub>rx</sub> = ${dbm(res.tx)} − ${fmt(total)} dB = <b>${dbm(pw)}</b><br>Budget = ${dbm(res.tx)} − (${dbm(sens.sens)}) = ${fmt(bu.budget)} dB<br>Marge = ${fmt(bu.budget)} − ${fmt(total)} = <b>${fmt(bu.reste)} dB</b></p>`;
     }
     const avis = E.classeAvis(d, res);
-    if (avis) h += `<div class="alert warn">${esc(avis)}</div>`;
+    if (avis) h += html`<div class="alert warn">${avis}</div>`;
     if (res.lost) {
       const cause = res.segments[res.lostAt];
       const cache = cause.items.some(it => !isFinite(it.loss) && it.hidden);
-      h += `<div class="alert err">Signal interrompu : ${cache ? 'aucune lumière ne parvient au récepteur (utilisez les instruments pour localiser le défaut)' : esc(cause.label)}.</div>`;
+      h += html`<div class="alert err">Signal interrompu : ${cache ? 'aucune lumière ne parvient au récepteur (utilisez les instruments pour localiser le défaut)' : (cause.label)}.</div>`;
     }
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   /* ---------------- Fiche de recette ---------------- */
@@ -1379,22 +1380,22 @@
       ? '<p class="small">Mode <b>recette réaliste</b> : chaque composant du réseau a sa propre perte, proche des valeurs de référence (souvent meilleure). Mesurez chaque récepteur au <b>photomètre</b>, saisissez la valeur, puis concluez.</p>'
       : '<p class="muted small">Recette réaliste désactivée : la mesure est égale au calcul (valeurs de référence). Saisissez tout de même vos mesures pour vous entraîner.</p>';
     
-    if (!rows.length) return h + '<p class="muted small">Aucun récepteur alimenté (ONT, switch, CPE).</p></div>';
+    if (!rows.length) return brut(h + '<p class="muted small">Aucun récepteur alimenté (ONT, switch, CPE).</p></div>'); // h : html`…` concaténés
     const cols = TEACHER ? 5 : 4;
-    h += `<table class="cfg-table recette-table"><tr><th>Récepteur</th><th>Calcul</th><th>Mesure</th><th>Écart</th>${TEACHER ? '<th title="Puissance réellement reçue (enseignant)">Réel</th>' : ''}</tr>`;
+    h += html`<table class="cfg-table recette-table"><tr><th>Récepteur</th><th>Calcul</th><th>Mesure</th><th>Écart</th>${TEACHER ? html`<th title="Puissance réellement reçue (enseignant)">Réel</th>` : ''}</tr>`;
     rows.forEach(r => {
       const m = rc && rc.mesures ? rc.mesures[r.id] : undefined;
       const v = P.recetteVerdict(r.theo, m, r.sens, r.over, seuils);
-      h += `<tr><td><a href="#" data-sel-dev="${r.id}">${esc(r.name)}</a></td><td class="num">${fmt(r.theo)}</td>
-        <td><input type="text" inputmode="decimal" class="rec-in" data-recette="${r.id}" value="${m !== undefined ? fmt(m) : ''}" placeholder="—" aria-label="Mesure de ${esc(r.name)} en dBm"></td>
-        <td class="num">${v ? (v.ecart > 0 ? '+' : '') + fmt(v.ecart) : '—'}</td>${TEACHER ? `<td class="num muted">${r.real === null ? 'LOS' : fmt(r.real)}</td>` : ''}</tr>
-        <tr class="rec-verdict"><td colspan="${cols}">${v ? `<span class="pill st-${v.code}">${esc(v.label)}</span>` : '<span class="muted small">À mesurer au photomètre (dBm)</span>'}</td></tr>`;
+      h += html`<tr><td><a href="#" data-sel-dev="${r.id}">${r.name}</a></td><td class="num">${fmt(r.theo)}</td>
+        <td><input type="text" inputmode="decimal" class="rec-in" data-recette="${r.id}" value="${m !== undefined ? fmt(m) : ''}" placeholder="—" aria-label="Mesure de ${r.name} en dBm"></td>
+        <td class="num">${v ? (v.ecart > 0 ? '+' : '') + fmt(v.ecart) : '—'}</td>${TEACHER ? html`<td class="num muted">${r.real === null ? 'LOS' : fmt(r.real)}</td>` : ''}</tr>
+        <tr class="rec-verdict"><td colspan="${cols}">${v ? html`<span class="pill st-${v.code}">${v.label}</span>` : html`<span class="muted small">À mesurer au photomètre (dBm)</span>`}</td></tr>`;
     });
     h += '</table>';
     const f = x => String(x).replace('.', ',');
     h += recetteOtdrHTML(rows);
-    h += `<p class="muted small"><b>Écart</b> = perte mesurée − perte calculée = P<sub>calculée</sub> − P<sub>mesurée</sub>. ≤ 0 dB : conforme ; ≤ ${f(seuils.acceptable)} dB : acceptable (nettoyer) ; ≤ ${f(seuils.controle)} dB : à contrôler à l'OTDR ; au-delà : non conforme. Marge d'au moins ${f(seuils.marge)} dB au-dessus de la sensibilité. Une mesure meilleure de plus de ${f(seuils.suspect)} dB que le calcul est suspecte (référence du photomètre).</p></div>`;
-    return h;
+    h += html`<p class="muted small"><b>Écart</b> = perte mesurée − perte calculée = P<sub>calculée</sub> − P<sub>mesurée</sub>. ≤ 0 dB : conforme ; ≤ ${f(seuils.acceptable)} dB : acceptable (nettoyer) ; ≤ ${f(seuils.controle)} dB : à contrôler à l'OTDR ; au-delà : non conforme. Marge d'au moins ${f(seuils.marge)} dB au-dessus de la sensibilité. Une mesure meilleure de plus de ${f(seuils.suspect)} dB que le calcul est suspecte (référence du photomètre).</p></div>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   /** Fiche de recette : tirs OTDR enregistrés par récepteur et longueur d'onde. */
@@ -1409,12 +1410,12 @@
       keys.forEach(k => {
         const [cible, l] = k.split('|'), lambda = +l, a = savedShot(cible, lambda, 'aller'), b = savedShot(cible, lambda, 'retour');
         const bi = a && b ? P.otdrBidir(a, b, rc.seuils) : null;
-        h += `<tr><td>${esc((a || b).nom)}</td><td class="num">${lambda}</td><td>${a ? '✓' : '—'}</td><td>${b ? '✓' : '—'}</td><td>${bi ? (bi.conforme ? '<span class="pill st-ok">conformes</span>' : '<span class="pill st-los">hors seuil</span>') : '<span class="muted small">incomplet</span>'}</td></tr>`;
+        h += html`<tr><td>${((a || b).nom)}</td><td class="num">${lambda}</td><td>${a ? '✓' : '—'}</td><td>${b ? '✓' : '—'}</td><td>${bi ? (bi.conforme ? html`<span class="pill st-ok">conformes</span>` : html`<span class="pill st-los">hors seuil</span>`) : html`<span class="muted small">incomplet</span>`}</td></tr>`;
       });
       h += '</table>';
     }
     h += '<div class="row"><button class="btn small" id="recRapport" title="Rapport de recette imprimable (photomètre et OTDR)">Rapport de recette (imprimer)</button></div>';
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
   /** Rapport de recette imprimable : mesures au photomètre et analyse OTDR bidirectionnelle. */
   function recetteRapport() {
@@ -1424,12 +1425,12 @@
     let prev = {}; try { prev = JSON.parse(store.get('optisim-eleve') || '{}'); } catch (e) { prev = {}; }
     const who = [prev.prenom, prev.nom].filter(Boolean).join(' ');
     let nOk = 0, nKo = 0, nMiss = 0;
-    let h = `<h1>Rapport de recette optique</h1><p class="small">Réseau : <b>${esc(blds)}</b> · ${esc(new Date().toLocaleString('fr-FR'))} · Technicien : ${who ? esc(who) : '..............................'}${rc.actif ? ' · mesures sur réseau réel (mode recette réaliste)' : ''}</p>`;
+    let h = html`<h1>Rapport de recette optique</h1><p class="small">Réseau : <b>${blds}</b> · ${(new Date().toLocaleString('fr-FR'))} · Technicien : ${who ? (who) : '..............................'}${rc.actif ? ' · mesures sur réseau réel (mode recette réaliste)' : ''}</p>`;
     h += '<h2>1. Puissance reçue (photomètre)</h2><table><tr><th>Récepteur</th><th>Emplacement</th><th>Budget (dB)</th><th>Calcul (dBm)</th><th>Mesure (dBm)</th><th>Écart (dB)</th><th>Conclusion</th></tr>';
     rows.forEach(r => {
       const m = rc.mesures[r.id], v = P.recetteVerdict(r.theo, m, r.sens, r.over, seuils);
       if (!v) nMiss++; else if (v.code === 'ok') nOk++; else nKo++;
-      h += `<tr><td>${esc(r.name)}</td><td>${esc(locationText(devById(r.id)) || '—')}</td><td class="num">${fmt(r.budget)}<br><small>admis. ${fmt(r.admissible)}</small></td><td class="num">${fmt(r.theo)}</td><td class="num">${m === undefined ? '—' : fmt(m)}</td><td class="num">${v ? (v.ecart > 0 ? '+' : '') + fmt(v.ecart) : '—'}</td><td class="${v ? 'st-' + v.code : ''}">${v ? esc(v.label) : 'non mesuré'}</td></tr>`;
+      h += html`<tr><td>${r.name}</td><td>${(locationText(devById(r.id)) || '—')}</td><td class="num">${fmt(r.budget)}<br><small>admis. ${fmt(r.admissible)}</small></td><td class="num">${fmt(r.theo)}</td><td class="num">${m === undefined ? '—' : fmt(m)}</td><td class="num">${v ? (v.ecart > 0 ? '+' : '') + fmt(v.ecart) : '—'}</td><td class="${v ? 'st-' + v.code : ''}">${v ? (v.label) : 'non mesuré'}</td></tr>`;
     });
     h += '</table>';
     h += '<h2>2. Réflectométrie (OTDR bidirectionnel)</h2>';
@@ -1438,27 +1439,27 @@
     if (!keys.length) h += '<p>Aucun tir enregistré.</p>';
     keys.forEach(k => {
       const [cible, l] = k.split('|'), lambda = +l, a = savedShot(cible, lambda, 'aller'), b = savedShot(cible, lambda, 'retour');
-      h += `<h3>${esc((a || b).nom)} — ${lambda} nm</h3>`;
-      if (!a || !b) { nMiss++; h += `<p>Tir ${a ? 'retour' : 'aller'} manquant : analyse bidirectionnelle impossible.</p>`; return; }
+      h += html`<h3>${((a || b).nom)} — ${lambda} nm</h3>`;
+      if (!a || !b) { nMiss++; h += html`<p>Tir ${a ? 'retour' : 'aller'} manquant : analyse bidirectionnelle impossible.</p>`; return; }
       const bi = P.otdrBidir(a, b, seuils);
       bi.rows.forEach(r => { if (r.ok) nOk++; else nKo++; });
-      h += bidirTableHTML(bi).replace(/class="cfg-table bidir"/, '') + `<p class="small">Longueur ${fmtLen(bi.longueur)} · perte totale aller ${fmt(bi.totalAller)} dB, retour ${fmt(bi.totalRetour)} dB.</p>`;
+      h += html`${brut(String(bidirTableHTML(bi)).replace(/class="cfg-table bidir"/, '')) /* tableau du programme */}<p class="small">Longueur ${fmtLen(bi.longueur)} · perte totale aller ${fmt(bi.totalAller)} dB, retour ${fmt(bi.totalRetour)} dB.</p>`;
     });
     const f = x => String(x).replace('.', ',');
-    h += `<h2>3. Seuils appliqués</h2><p class="small">Photomètre : écart ≤ 0 conforme, ≤ ${f(seuils.acceptable)} dB acceptable, ≤ ${f(seuils.controle)} dB à contrôler, au-delà non conforme ; marge ≥ ${f(seuils.marge)} dB ; mesure suspecte si meilleure de plus de ${f(seuils.suspect)} dB. OTDR (moyenne aller-retour) : épissure ≤ ${f(seuils.epissure)} dB, connecteur ≤ ${f(seuils.connecteur)} dB, coupleur ± ${f(seuils.coupleur)} dB autour de la valeur nominale.</p>`;
-    h += `<h2>4. Conclusion</h2><p><b>${nKo ? 'Réseau NON CONFORME' : nMiss ? 'Recette incomplète' : 'Réseau CONFORME'}</b> — ${nOk} point(s) conforme(s), ${nKo} hors seuil, ${nMiss} manquant(s).</p><p class="small">Visa du technicien : .................................... Visa du responsable : ....................................</p>`;
+    h += html`<h2>3. Seuils appliqués</h2><p class="small">Photomètre : écart ≤ 0 conforme, ≤ ${f(seuils.acceptable)} dB acceptable, ≤ ${f(seuils.controle)} dB à contrôler, au-delà non conforme ; marge ≥ ${f(seuils.marge)} dB ; mesure suspecte si meilleure de plus de ${f(seuils.suspect)} dB. OTDR (moyenne aller-retour) : épissure ≤ ${f(seuils.epissure)} dB, connecteur ≤ ${f(seuils.connecteur)} dB, coupleur ± ${f(seuils.coupleur)} dB autour de la valeur nominale.</p>`;
+    h += html`<h2>4. Conclusion</h2><p><b>${nKo ? 'Réseau NON CONFORME' : nMiss ? 'Recette incomplète' : 'Réseau CONFORME'}</b> — ${nOk} point(s) conforme(s), ${nKo} hors seuil, ${nMiss} manquant(s).</p><p class="small">Visa du technicien : .................................... Visa du responsable : ....................................</p>`;
     printDoc('Rapport de recette — OptiSim FTTx Lab', h);
     logJ('recette', 'Rapport de recette imprimé');
   }
   /** Impression d'un document (nouvelle fenêtre, styles d'impression). */
-  function printDoc(title, html) {
+  function printDoc(title, corps) {
     const w = window.open('', '_blank');
     if (!w) return toast('Fenêtre bloquée par le navigateur : autorisez les fenêtres surgissantes.', 'err');
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    w.document.write(String(html`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${title}</title><style>
       body{font:12px/1.45 system-ui,sans-serif;color:#111;margin:14mm}h1{font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:16px 0 6px;border-bottom:1px solid #999}h3{font-size:12.5px;margin:10px 0 4px}
       table{border-collapse:collapse;width:100%;margin-bottom:6px}td,th{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}.num{text-align:right}th{background:#f1f5f9}
       .st-ok{color:#15803d}.st-los{color:#b91c1c}.st-weak{color:#b45309}.small{color:#333;font-size:11px}small{color:#555}
-      </style></head><body>${html}<p class="small">OptiSim FTTx Lab — © ${esc(SIGNATURE)}</p></body></html>`);
+      </style></head><body>${brut(corps) /* corps : HTML construit par le programme (gabarits échappés) */}<p class="small">OptiSim FTTx Lab — © ${SIGNATURE}</p></body></html>`));
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
   }
 
@@ -1468,12 +1469,12 @@
     const pages = portee === 'chap' ? [doc] : portee === 'partie' ? cours.filter(d => d.group === doc.group) : cours;
     const titre = portee === 'chap' ? doc.title : portee === 'partie' ? doc.group : 'Cours de fibre optique';
     const corps = pages.map((d, i) => {
-      const partie = i === 0 || pages[i - 1].group !== d.group ? `<h1 class="partie">${esc(d.group)}</h1>` : '';
-      return `<section class="chap">${partie}<h2>${esc(d.title)}</h2>${d.html.replace(/<details class="quiz">/g, '<details class="quiz" open>')}</section>`;
-    }).join('');
+      const partie = i === 0 || pages[i - 1].group !== d.group ? html`<h1 class="partie">${d.group}</h1>` : '';
+      return html`<section class="chap">${partie}<h2>${d.title}</h2>${brut(d.html.replace(/<details class="quiz">/g, '<details class="quiz" open>')) /* page du cours (cours.js) */}</section>`;
+    });
     const w = window.open('', '_blank');
     if (!w) return toast('Fenêtre bloquée par le navigateur : autorisez les fenêtres surgissantes.', 'err');
-    w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)} — OptiSim FTTx Lab</title><style>
+    w.document.write(String(html`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre} — OptiSim FTTx Lab</title><style>
       @page{size:A4;margin:15mm 14mm 16mm}body{font:11pt/1.5 system-ui,sans-serif;color:#111;margin:0}
       .entete{display:flex;justify-content:space-between;border-bottom:2px solid #0369a1;padding-bottom:4px;margin-bottom:10px;font-size:9.5pt;color:#334155}.entete b{color:#0369a1;font-size:12pt}
       h1.partie{font-size:18pt;color:#0c4a6e;margin:0 0 6px}h2{font-size:14pt;color:#0c4a6e;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin:14px 0 8px}h3{font-size:11.5pt;margin:12px 0 5px}
@@ -1484,8 +1485,8 @@
       .niv{display:inline-block;font-size:8pt;font-weight:700;border-radius:8px;padding:0 6px;margin-right:4px;vertical-align:middle;border:1px solid}.niv-deb{color:#15803d}.niv-int{color:#b45309}.niv-exp{color:#7e22ce}
       details.quiz{border-left:3px solid #94a3b8;padding:2px 8px;margin:5px 0;break-inside:avoid}details.quiz summary{font-weight:600;list-style:none}details.quiz p{margin:3px 0 0;color:#1e3a8a}
       .pratique{font-size:10pt;color:#334155}.small{font-size:9pt;color:#555}a{color:inherit;text-decoration:none}
-      </style></head><body><div class="entete"><span><b>OptiSim FTTx Lab</b> — ${esc(titre)}</span><span>${esc(SIGNATURE)}</span></div>${corps}
-      <p class="small">OptiSim FTTx Lab — Cours de fibre optique — © ${esc(SIGNATURE)} — Tous droits réservés.</p></body></html>`);
+      </style></head><body><div class="entete"><span><b>OptiSim FTTx Lab</b> — ${titre}</span><span>${SIGNATURE}</span></div>${corps}
+      <p class="small">OptiSim FTTx Lab — Cours de fibre optique — © ${SIGNATURE} — Tous droits réservés.</p></body></html>`));
     w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
   }
 
@@ -1500,26 +1501,26 @@
 
   function otdrHTML() {
     const o = S.otdr;
-    let h = `<div class="insp-head"><div><b>Réflectomètre OTDR</b><small>${o.devId && devById(o.devId) ? 'Tir vers : ' + esc(devById(o.devId).props.name) : 'Mode Mesure → outil OTDR → cliquez sur un équipement'}</small></div></div>`;
-    h += `<div class="otdr-ctl"><label>λ <select id="otdrLambda">${[1310, 1550].map(l => `<option ${l === o.lambda ? 'selected' : ''}>${l}</option>`).join('')}</select> nm</label>
-      <label>Bobine amorce <select id="otdrLaunch">${[0, 300, 500, 1000].map(l => `<option value="${l}" ${l === o.launch ? 'selected' : ''}>${l ? l + ' m' : 'aucune'}</option>`).join('')}</select></label>
-      ${S.sel && S.sel.kind === 'dev' && !isContainer(devById(S.sel.id)) ? '<button class="btn small" data-act="otdr-sel">Tirer sur la sélection</button>' : ''}
+    let h = html`<div class="insp-head"><div><b>Réflectomètre OTDR</b><small>${o.devId && devById(o.devId) ? 'Tir vers : ' + (devById(o.devId).props.name) : 'Mode Mesure → outil OTDR → cliquez sur un équipement'}</small></div></div>`;
+    h += html`<div class="otdr-ctl"><label>λ <select id="otdrLambda">${[1310, 1550].map(l => html`<option ${l === o.lambda ? 'selected' : ''}>${l}</option>`)}</select> nm</label>
+      <label>Bobine amorce <select id="otdrLaunch">${[0, 300, 500, 1000].map(l => html`<option value="${l}" ${l === o.launch ? 'selected' : ''}>${l ? l + ' m' : 'aucune'}</option>`)}</select></label>
+      ${S.sel && S.sel.kind === 'dev' && !isContainer(devById(S.sel.id)) ? html`<button class="btn small" data-act="otdr-sel">Tirer sur la sélection</button>` : ''}
       <button class="btn small" data-act="otdr-full">Vue complète</button></div>
       <div class="segmented small otdr-dir"><button data-odir="aller" class="${o.dir === 'aller' ? 'active' : ''}" title="L'OTDR remplace la source, au NRO">Aller (depuis le NRO)</button><button data-odir="retour" class="${o.dir === 'retour' ? 'active' : ''}" title="L'OTDR est branché côté abonné, sur l'équipement visé">Retour (depuis l'abonné)</button></div>`;
-    h += `<div class="otdr-screen"><canvas id="otdrCanvas" height="230"></canvas><div class="otdr-read" id="otdrRead"></div></div>`;
-    if (o.error) h += `<div class="alert warn">${esc(o.error)}</div>`;
+    h += html`<div class="otdr-screen"><canvas id="otdrCanvas" height="230"></canvas><div class="otdr-read" id="otdrRead"></div></div>`;
+    if (o.error) h += html`<div class="alert warn">${o.error}</div>`;
     if (o.result) {
       const r = o.result;
-      h += `<table class="kv"><tr><td>Origine</td><td>${esc(r.origin)} (OTDR à la place de la source)</td></tr><tr><td>Fin de trace</td><td>${fmtLen(Math.round(r.endPos * 10) / 10)}</td></tr><tr><td>Perte totale mesurée</td><td>${fmt(r.totalLoss)} dB</td></tr></table>`;
-      h += `<table class="events"><thead><tr><th>#</th><th>Distance</th><th>Perte</th><th>Type</th></tr></thead><tbody>`;
+      h += html`<table class="kv"><tr><td>Origine</td><td>${r.origin} (OTDR à la place de la source)</td></tr><tr><td>Fin de trace</td><td>${fmtLen(Math.round(r.endPos * 10) / 10)}</td></tr><tr><td>Perte totale mesurée</td><td>${fmt(r.totalLoss)} dB</td></tr></table>`;
+      h += html`<table class="events"><thead><tr><th>#</th><th>Distance</th><th>Perte</th><th>Type</th></tr></thead><tbody>`;
       r.events.forEach(e => {
-        h += `<tr data-ev="${e.n}" class="${e.end && e.kind && e.kind.startsWith('fault') ? 'fault' : ''}" title="${esc(e.label)}"><td>${e.n}</td><td class="num">${fmt(e.pos, 1)} m</td><td class="num">${e.end ? '—' : fmt(e.loss, 2) + ' dB'}</td><td>${esc(e.type)}<small>${esc(e.label)}</small></td></tr>`;
+        h += html`<tr data-ev="${e.n}" class="${e.end && e.kind && e.kind.startsWith('fault') ? 'fault' : ''}" title="${e.label}"><td>${e.n}</td><td class="num">${fmt(e.pos, 1)} m</td><td class="num">${e.end ? '—' : fmt(e.loss, 2) + ' dB'}</td><td>${e.type}<small>${e.label}</small></td></tr>`;
       });
       h += '</tbody></table><p class="muted small">Cliquez sur un événement pour zoomer. Survolez la courbe pour lire distance et niveau.</p>';
-      h += `<div class="row"><button class="btn small primary" data-act="otdr-save" title="Enregistre ce tir dans la fiche de recette (rapport, copie d'examen)">Enregistrer le tir ${r.direction} (${r.lambda} nm)</button></div>`;
+      h += html`<div class="row"><button class="btn small primary" data-act="otdr-save" title="Enregistre ce tir dans la fiche de recette (rapport, copie d'examen)">Enregistrer le tir ${r.direction} (${r.lambda} nm)</button></div>`;
       h += otdrBidirHTML(o.devId, r.lambda);
     }
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   /* ---------------- Tirs enregistrés et analyse bidirectionnelle ---------------- */
@@ -1538,18 +1539,18 @@
   }
   function bidirTableHTML(bi) {
     const f3 = v => v === null ? '—' : fmt(v, 3);
-    return `<table class="cfg-table bidir"><tr><th>Distance</th><th>Aller</th><th>Retour</th><th>Moyenne</th><th>Seuil</th><th></th></tr>${bi.rows.map(r => `<tr title="${esc(r.label)}"><td class="num">${fmt(r.net, 1)} m</td><td class="num">${f3(r.aller)}</td><td class="num">${f3(r.retour)}</td><td class="num"><b>${f3(r.moy)}</b></td><td><small>${esc(r.type)}<br>${esc(r.seuil)}</small></td><td>${r.ok === null ? '<span class="muted">?</span>' : r.ok ? '<span class="st-ok">✓</span>' : '<span class="st-los">✗</span>'}</td></tr>`).join('')}</table>`;
+    return html`<table class="cfg-table bidir"><tr><th>Distance</th><th>Aller</th><th>Retour</th><th>Moyenne</th><th>Seuil</th><th></th></tr>${bi.rows.map(r => html`<tr title="${r.label}"><td class="num">${fmt(r.net, 1)} m</td><td class="num">${f3(r.aller)}</td><td class="num">${f3(r.retour)}</td><td class="num"><b>${f3(r.moy)}</b></td><td><small>${r.type}<br>${r.seuil}</small></td><td>${r.ok === null ? html`<span class="muted">?</span>` : r.ok ? html`<span class="st-ok">✓</span>` : html`<span class="st-los">✗</span>`}</td></tr>`)}</table>`;
   }
   function otdrBidirHTML(cible, lambda) {
     const a = savedShot(cible, lambda, 'aller'), b = savedShot(cible, lambda, 'retour');
     if (!a && !b) return '';
-    let h = `<div class="section"><h4>Analyse bidirectionnelle (${lambda} nm)</h4>`;
-    if (!a || !b) return h + `<p class="muted small">Tir ${a ? 'aller' : 'retour'} enregistré. Faites et enregistrez le tir ${a ? 'retour' : 'aller'} pour calculer la moyenne de chaque événement.</p></div>`;
+    let h = html`<div class="section"><h4>Analyse bidirectionnelle (${lambda} nm)</h4>`;
+    if (!a || !b) return html`${brut(h) /* h : html`…` concaténés */}<p class="muted small">Tir ${a ? 'aller' : 'retour'} enregistré. Faites et enregistrez le tir ${a ? 'retour' : 'aller'} pour calculer la moyenne de chaque événement.</p></div>`;
     const bi = P.otdrBidir(a, b, S.topo.recette.seuils);
     h += bidirTableHTML(bi);
-    h += `<p class="small">Longueur ${fmtLen(bi.longueur)} · perte totale aller ${fmt(bi.totalAller)} dB, retour ${fmt(bi.totalRetour)} dB → <b class="${bi.conforme ? 'st-ok' : 'st-los'}">${bi.conforme ? 'événements conformes' : 'événement(s) hors seuil'}</b></p>
+    h += html`<p class="small">Longueur ${fmtLen(bi.longueur)} · perte totale aller ${fmt(bi.totalAller)} dB, retour ${fmt(bi.totalRetour)} dB → <b class="${bi.conforme ? 'st-ok' : 'st-los'}">${bi.conforme ? 'événements conformes' : 'événement(s) hors seuil'}</b></p>
       <p class="muted small">Une épissure ne mesure pas la même perte dans les deux sens (diamètres de mode différents) : seule la <b>moyenne</b> aller-retour se compare au seuil. Un « gain » apparent sur un tir seul n'est pas une erreur.</p></div>`;
-    return h;
+    return brut(h); // h : html`…` concaténés
   }
 
   function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
@@ -1645,45 +1646,45 @@
   function signalHTML() {
     lastSignal = null;
     const d = S.sel && S.sel.kind === 'dev' ? devById(S.sel.id) : null;
-    let h = `<div class="insp-head"><div><b>Qualité du signal</b><small>${d ? 'Liaison reçue par : ' + esc(d.props.name) : 'Sélectionnez un récepteur (ONT, switch d\'accès, tête radio…)'}</small></div><span class="niv niv-exp" title="Niveau Master / cycle d'ingénieur">Approfondissement</span></div>`;
+    let h = html`<div class="insp-head"><div><b>Qualité du signal</b><small>${d ? 'Liaison reçue par : ' + (d.props.name) : 'Sélectionnez un récepteur (ONT, switch d\'accès, tête radio…)'}</small></div><span class="niv niv-exp" title="Niveau Master / cycle d'ingénieur">Approfondissement</span></div>`;
     if (!d || isContainer(d)) return h + '<p class="muted">Cet onglet simule la transmission numérique sur la liaison optique qui arrive à l\'équipement sélectionné : dispersion, taux d\'erreur binaire (BER), facteur Q et diagramme de l\'œil. Sélectionnez un équipement raccordé à une source.</p>';
     const o = S.signal;
     const a = SG.analyze(S.engine, d.id, o);
     if (a.etat === 'aucun') return h + '<p class="muted">Aucune entrée optique raccordée sur cet équipement.</p>';
     if (a.etat === 'sombre') return h + '<p class="muted">Aucune source n\'éclaire cette liaison : pas de signal à analyser.</p>';
     const auto = SG.defaultDebit(S.engine.dev.get(S.engine.bestIn(d.id).res.src));
-    h += `<div class="otdr-ctl sig-ctl">
-      <label title="Type de laser de l'émetteur">Source <select id="sigSource"><option value="">Auto (${esc(SG.SOURCES[a.sourceKey].short)})</option>${Object.entries(SG.SOURCES).map(([k, v]) => `<option value="${k}" ${o.source === k ? 'selected' : ''}>${esc(v.short)}</option>`).join('')}</select></label>
-      <label>Débit <select id="sigDebit"><option value="0">Auto (${fmt(auto, auto < 1 ? 3 : 2)} Gbit/s)</option>${SG.DEBITS.map(([v, l]) => `<option value="${v}" ${+o.debit === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    h += html`<div class="otdr-ctl sig-ctl">
+      <label title="Type de laser de l'émetteur">Source <select id="sigSource"><option value="">Auto (${SG.SOURCES[a.sourceKey].short})</option>${Object.entries(SG.SOURCES).map(([k, v]) => html`<option value="${k}" ${o.source === k ? 'selected' : ''}>${v.short}</option>`)}</select></label>
+      <label>Débit <select id="sigDebit"><option value="0">Auto (${fmt(auto, auto < 1 ? 3 : 2)} Gbit/s)</option>${SG.DEBITS.map(([v, l]) => html`<option value="${v}" ${+o.debit === v ? 'selected' : ''}>${l}</option>`)}</select></label>
       <label title="Taux d'extinction P1/P0 de l'émetteur">Extinction <input type="number" id="sigEr" min="3" max="20" step="0.5" value="${o.er}" style="width:4.5em"> dB</label>
       <label title="Simulation : fibre ajoutée au chemin réel">Fibre ajoutée <input type="number" id="sigKm" min="0" max="200" step="1" value="${o.extraKm}" style="width:4.5em"> km</label></div>`;
     if (a.etat === 'los') return h + '<div class="alert err"><b>LOS</b> : aucune lumière ne parvient à cet équipement. Pas de signal à analyser.</div>';
     lastSignal = a;
     const verd = { ok: ['st-ok', `Liaison conforme : BER ≤ ${SG.fmtBer(a.berRef)}`], fec: ['st-weak', 'BER dégradé : correction d\'erreurs (FEC) indispensable'], ko: ['st-los', 'Liaison inexploitable'] }[a.verdict];
-    h += `<div class="section status-line"><span class="pill ${verd[0]}">${esc(verd[1])}</span><b class="big">${a.q > 0 ? 'BER ' + SG.fmtBer(a.ber) : 'Œil fermé'}</b></div>`;
-    h += `<div class="otdr-screen"><canvas id="eyeCanvas" height="220"></canvas></div>`;
-    h += `<table class="kv">
-      <tr><td>Puissance reçue</td><td>${dbm(a.pRx)}${a.extraKm ? ` <small class="muted">(dont ${fmt(a.extraKm * a.attExtra)} dB de fibre ajoutée)</small>` : ''}${a.sature ? ' <span class="st-los">saturation</span>' : ''}</td></tr>
-      <tr><td>Pénalité de dispersion</td><td>${isFinite(a.penDisp) ? fmt(a.penDisp) + ' dB' : '<span class="st-los">œil fermé (4 B σ ≥ 1)</span>'}</td></tr>
+    h += html`<div class="section status-line"><span class="pill ${verd[0]}">${verd[1]}</span><b class="big">${a.q > 0 ? 'BER ' + SG.fmtBer(a.ber) : 'Œil fermé'}</b></div>`;
+    h += html`<div class="otdr-screen"><canvas id="eyeCanvas" height="220"></canvas></div>`;
+    h += html`<table class="kv">
+      <tr><td>Puissance reçue</td><td>${dbm(a.pRx)}${a.extraKm ? html` <small class="muted">(dont ${fmt(a.extraKm * a.attExtra)} dB de fibre ajoutée)</small>` : ''}${a.sature ? html` <span class="st-los">saturation</span>` : ''}</td></tr>
+      <tr><td>Pénalité de dispersion</td><td>${isFinite(a.penDisp) ? fmt(a.penDisp) + ' dB' : html`<span class="st-los">œil fermé (4 B σ ≥ 1)</span>`}</td></tr>
       <tr><td>Pénalité d'extinction</td><td>${fmt(a.penER)} dB <small class="muted">(réf. ${SG.ER_REF} dB)</small></td></tr>
-      <tr><td>Puissance utile</td><td>${isFinite(a.pEff) ? dbm(a.pEff) : '—'} <small class="muted">sensibilité ${dbm(a.sens)} à BER ${SG.fmtBer(a.berRef)}${a.passive ? ` (ONT de référence ${esc(a.ref)})` : ''}</small></td></tr>
+      <tr><td>Puissance utile</td><td>${isFinite(a.pEff) ? dbm(a.pEff) : '—'} <small class="muted">sensibilité ${dbm(a.sens)} à BER ${SG.fmtBer(a.berRef)}${a.passive ? ` (ONT de référence ${a.ref})` : ''}</small></td></tr>
       <tr><td>Facteur Q</td><td>${a.q > 0 ? `${fmt(a.q, 1)} (${fmt(a.qDb, 1)} dB)` : '—'} <small class="muted">Q réf. ${fmt(a.qRef, 2)}</small></td></tr>
       </table>`;
     const km = v => isFinite(v) ? fmt(v / 1000, v < 10000 ? 2 : 1) + ' km' : '∞';
-    h += `<div class="section"><h4>Dispersion</h4><table class="kv">
-      <tr><td>Source</td><td>${esc(a.source.label)}<br><small class="muted">${esc(a.source.note)}</small></td></tr>
+    h += html`<div class="section"><h4>Dispersion</h4><table class="kv">
+      <tr><td>Source</td><td>${a.source.label}<br><small class="muted">${a.source.note}</small></td></tr>
       <tr><td>Débit · durée d'un bit</td><td>${fmt(a.debit, a.debit < 1 ? 3 : 2)} Gbit/s · ${fmt(a.bitPs, a.bitPs < 100 ? 1 : 0)} ps</td></tr>
       <tr><td>Fibre</td><td>${['smf', 'om3', 'om4'].filter(t => a.fibres[t] > 0).map(t => `${{ smf: 'monomode', om3: 'OM3', om4: 'OM4' }[t]} ${km(a.fibres[t])}`).join(' + ')}</td></tr>
-      ${a.fibres.smf > 0 ? `<tr><td>D(${a.lambda} nm), G.652</td><td>${fmt(a.D)} ps/(nm·km)</td></tr>` : ''}
+      ${a.fibres.smf > 0 ? html`<tr><td>D(${a.lambda} nm), G.652</td><td>${fmt(a.D)} ps/(nm·km)</td></tr>` : ''}
       <tr><td>Étalement σ</td><td>${fmt(a.sigmaT, 1)} ps <small class="muted">(${a.fibres.smf > 0 ? `source ${fmt(a.sChrom, 1)}, signal ${fmt(a.sSignal, 1)}` : `chromatique ${fmt(a.sChrom, 1)}`}${a.sModal ? `, modal ${fmt(a.sModal, 1)}` : ''})</small> · 4 B σ = ${fmt(a.eps, 3)}</td></tr>
       </table></div>`;
-    h += `<div class="section"><h4>Portée de la liaison</h4><table class="kv">
-      <tr><td>Limite en puissance</td><td>${km(a.lPuissance)} <small class="muted">(${a.classe ? `sensibilité ou ${fmt(a.classe.max, 0)} dB de la classe ${esc(a.classe.nom)}` : 'signal à la sensibilité'})</small></td></tr>
+    h += html`<div class="section"><h4>Portée de la liaison</h4><table class="kv">
+      <tr><td>Limite en puissance</td><td>${km(a.lPuissance)} <small class="muted">(${a.classe ? `sensibilité ou ${fmt(a.classe.max, 0)} dB de la classe ${a.classe.nom}` : 'signal à la sensibilité'})</small></td></tr>
       <tr><td>Limite en dispersion</td><td>${km(a.lDisp)} <small class="muted">(pénalité 1 dB)</small></td></tr>
-      <tr><td>Portée de la norme</td><td>${a.norme ? `${km(a.lNorme)} <small class="muted">(${esc(a.norme.nom)}, ${esc(a.norme.ref)})</small>` : '<span class="muted">non fixée (portée du fournisseur)</span>'}</td></tr>
-      </table><p class="small">Longueur actuelle : <b>${km(a.longueur)}</b>. Portée : <b>${km(a.portee)}</b>, limitée par ${{ puissance: 'la <b>puissance</b>', dispersion: 'la <b>dispersion</b>', norme: `la <b>norme</b> ${a.norme ? esc(a.norme.nom) : ''}` }[a.limite]}.${a.longueur > a.portee ? ' <span class="st-los">La liaison dépasse sa portée.</span>' : ''}</p></div>`;
-    h += `<details class="section"><summary><b>Modèle utilisé</b></summary><p class="small">Réponse impulsionnelle gaussienne : σ² = σsource² + σsignal² + σmodal², avec σsource = |D| · L · σλ (largeur de la source) et σsignal = |D| · L · σλsignal (largeur du spectre du signal modulé, ≈ 0,19 λ² B / c : limite d'un laser à raie fine, calée sur ≈ 1 000 ps/nm tolérés à 10 Gbit/s pour 1 dB). Pénalité de dispersion δ = −5 log₁₀[1 − (4 B σ)²] (Agrawal, <i>Fiber-Optic Communication Systems</i>, § 5.4.4). Récepteur PIN limité par le bruit thermique : Q proportionnel à la puissance utile, Q = Q<sub>réf</sub> à la sensibilité ; BER = ½ erfc(Q / √2). Œil : 127 bits PRBS7, NRZ, bruit gaussien. Valeurs typiques : maquette pédagogique, non contractuelle.</p></details>`;
-    return h;
+      <tr><td>Portée de la norme</td><td>${a.norme ? html`${km(a.lNorme)} <small class="muted">(${a.norme.nom}, ${a.norme.ref})</small>` : html`<span class="muted">non fixée (portée du fournisseur)</span>`}</td></tr>
+      </table><p class="small">Longueur actuelle : <b>${km(a.longueur)}</b>. Portée : <b>${km(a.portee)}</b>, limitée par ${{ puissance: html`la <b>puissance</b>`, dispersion: html`la <b>dispersion</b>`, norme: html`la <b>norme</b> ${a.norme ? (a.norme.nom) : ''}` }[a.limite]}.${a.longueur > a.portee ? html` <span class="st-los">La liaison dépasse sa portée.</span>` : ''}</p></div>`;
+    h += html`<details class="section"><summary><b>Modèle utilisé</b></summary><p class="small">Réponse impulsionnelle gaussienne : σ² = σsource² + σsignal² + σmodal², avec σsource = |D| · L · σλ (largeur de la source) et σsignal = |D| · L · σλsignal (largeur du spectre du signal modulé, ≈ 0,19 λ² B / c : limite d'un laser à raie fine, calée sur ≈ 1 000 ps/nm tolérés à 10 Gbit/s pour 1 dB). Pénalité de dispersion δ = −5 log₁₀[1 − (4 B σ)²] (Agrawal, <i>Fiber-Optic Communication Systems</i>, § 5.4.4). Récepteur PIN limité par le bruit thermique : Q proportionnel à la puissance utile, Q = Q<sub>réf</sub> à la sensibilité ; BER = ½ erfc(Q / √2). Œil : 127 bits PRBS7, NRZ, bruit gaussien. Valeurs typiques : maquette pédagogique, non contractuelle.</p></details>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   function drawEye() {
@@ -1851,7 +1852,7 @@
       validateSelection(); refresh();
     };
     if (isContainer(d) && S.topo.devices.some(x => x.parent === d.id)) {
-      openModal('Supprimer le bâtiment', `<p>Le bâtiment « ${esc(d.props.name)} » contient des équipements.</p>`, [
+      openModal('Supprimer le bâtiment', html`<p>Le bâtiment « ${d.props.name} » contient des équipements.</p>`, [
         { label: 'Annuler', action: closeModal },
         { label: 'Bâtiment seul', action: () => { closeModal(); doDel(false); } },
         { label: 'Bâtiment et contenu', primary: true, danger: true, action: () => { closeModal(); doDel(true); } }
@@ -1868,7 +1869,7 @@
     if (S.mode === 'test' && S.vfl && devById(S.vfl.devId)) { instr.hidden = false; instr.innerHTML = vflHTML(); bindInstrument(); return; }
     if (S.mode === 'test' && S.tool && (S.tool.kind === 'pm' || S.tool.kind === 'vfl')) {
       instr.hidden = false;
-      instr.innerHTML = `<div class="fc-head"><b>${S.tool.kind === 'pm' ? 'Photomètre' : 'Stylo optique VFL'}</b><button class="btn icon small" data-ia="close" aria-label="Fermer">✕</button></div><p class="muted small">Cliquez sur un équipement du canevas pour ${S.tool.kind === 'pm' ? 'mesurer la puissance' : 'injecter la lumière rouge'}.</p>`;
+      instr.innerHTML = html`<div class="fc-head"><b>${S.tool.kind === 'pm' ? 'Photomètre' : 'Stylo optique VFL'}</b><button class="btn icon small" data-ia="close" aria-label="Fermer">✕</button></div><p class="muted small">Cliquez sur un équipement du canevas pour ${S.tool.kind === 'pm' ? 'mesurer la puissance' : 'injecter la lumière rouge'}.</p>`;
       bindInstrument(); return;
     }
     instr.hidden = true;
@@ -1893,30 +1894,30 @@
     // Port de sortie : jugé comme un port passif (ONT de référence de la classe de l'OLT)
     const sens = cur && cur.side === 'out' ? S.engine.sensOf({ type: 'pto' }, cur.res) : S.engine.sensOf(d, cur && cur.res);
     let lcd;
-    if (!cur) lcd = '<div class="lcd"><div class="lcd-main">— — —</div><div class="lcd-sub">Aucun port optique</div></div>';
+    if (!cur) lcd = html`<div class="lcd"><div class="lcd-main">— — —</div><div class="lcd-sub">Aucun port optique</div></div>`;
     else {
       const r = cur.res;
       const pw = cur.power;
       const st = !r ? { code: 'los', label: 'LOS (port non alimenté)' } : r.dark ? { code: 'los', label: 'LOS (pas de source)' } : P.classify(pw, sens.sens, sens.over, sens.passive);
-      lcd = `<div class="lcd st-${st.code}">
-        <div class="lcd-row"><span>λ ${r && !r.dark ? r.lambda : '----'} nm</span><span>${esc(cur.label)}</span></div>
+      lcd = html`<div class="lcd st-${st.code}">
+        <div class="lcd-row"><span>λ ${r && !r.dark ? r.lambda : '----'} nm</span><span>${cur.label}</span></div>
         <div class="lcd-main">${pw === null ? 'LOS' : fmt(pw)}<small>${pw === null ? '' : ' dBm'}</small></div>
         <div class="lcd-row"><span>Att. cumulée : ${r && !r.dark && !r.lost ? fmt(r.loss) + ' dB' : '—'}</span><span>${r && !r.dark ? 'Src ' + (r.tx > 0 ? '+' : '') + fmt(r.tx, 1) : ''}</span></div>
-        <div class="lcd-status">${esc(st.label)}</div></div>`;
+        <div class="lcd-status">${st.label}</div></div>`;
     }
-    let h = `<div class="fc-head"><b>Photomètre — ${esc(d.props.name)}</b><button class="btn icon small" data-ia="close" aria-label="Fermer">✕</button></div>${lcd}`;
-    h += `<div class="pm-ports">${rd.map(x => `<button class="pm-port ${x.side + x.idx === key ? 'active' : ''}" data-key="${x.side + x.idx}"><span>${x.side === 'in' ? '⇥' : '↦'} ${esc(x.label)}</span><b class="st-${x.power === null ? 'los' : portCode(d, x.side, x.res, x.power)}">${x.power === null ? 'LOS' : fmt(x.power)}</b></button>`).join('')}</div>`;
-    h += `<p class="muted small">Réf. : sensibilité ${dbm(sens.sens)}${sens.passive ? ` (ONT ${sens.ref})` : ''}, saturation ${dbm(sens.over)}.</p>`;
-    return h;
+    let h = html`<div class="fc-head"><b>Photomètre — ${d.props.name}</b><button class="btn icon small" data-ia="close" aria-label="Fermer">✕</button></div>${lcd}`;
+    h += html`<div class="pm-ports">${rd.map(x => html`<button class="pm-port ${x.side + x.idx === key ? 'active' : ''}" data-key="${x.side + x.idx}"><span>${x.side === 'in' ? '⇥' : '↦'} ${x.label}</span><b class="st-${x.power === null ? 'los' : portCode(d, x.side, x.res, x.power)}">${x.power === null ? 'LOS' : fmt(x.power)}</b></button>`)}</div>`;
+    h += html`<p class="muted small">Réf. : sensibilité ${dbm(sens.sens)}${sens.passive ? ` (ONT ${sens.ref})` : ''}, saturation ${dbm(sens.over)}.</p>`;
+    return brut(h); // h : html`…` concaténés
   }
 
   function vflHTML() {
     const d = devById(S.vfl.devId);
     const r = S.vfl.result;
     const leaks = r.leaks.length;
-    return `<div class="fc-head"><b><span class="red-dot"></span>VFL injecté : ${esc(d.props.name)}</b><button class="btn icon small" data-ia="close" aria-label="Éteindre">✕</button></div>
+    return html`<div class="fc-head"><b><span class="red-dot"></span>VFL injecté : ${d.props.name}</b><button class="btn icon small" data-ia="close" aria-label="Éteindre">✕</button></div>
       <div class="segmented small"><button data-vdir="down" class="${S.vfl.dir === 'down' ? 'active' : ''}">Sens aval →</button><button data-vdir="up" class="${S.vfl.dir === 'up' ? 'active' : ''}">← Sens amont</button></div>
-      <p class="small">${r.lit.size} câble(s) éclairé(s). ${leaks ? `<b class="st-los">${leaks} fuite(s) de lumière rouge visible(s)</b> : défaut localisé !` : 'Aucune fuite visible : continuité OK sur la portée du VFL (≈ 5 km).'}</p>
+      <p class="small">${r.lit.size} câble(s) éclairé(s). ${leaks ? html`<b class="st-los">${leaks} fuite(s) de lumière rouge visible(s)</b> : défaut localisé !` : 'Aucune fuite visible : continuité OK sur la portée du VFL (≈ 5 km).'}</p>
       <button class="btn small" data-ia="off">Éteindre le VFL</button>`;
   }
 
@@ -1964,7 +1965,7 @@
 
   function confirmReplace(then) {
     if (!S.topo.devices.length && !S.exam) return then();
-    const msg = S.exam ? `<p>L'examen « ${esc(S.exam.title)} » est en cours : il sera <b>abandonné</b>. Avez-vous rendu votre copie ?</p>` : '<p>La topologie actuelle sera remplacée. Pensez à la sauvegarder si nécessaire (vous pourrez aussi annuler avec Ctrl+Z).</p>';
+    const msg = S.exam ? html`<p>L'examen « ${S.exam.title} » est en cours : il sera <b>abandonné</b>. Avez-vous rendu votre copie ?</p>` : '<p>La topologie actuelle sera remplacée. Pensez à la sauvegarder si nécessaire (vous pourrez aussi annuler avec Ctrl+Z).</p>';
     openModal(S.exam ? 'Quitter l\'examen ?' : 'Remplacer la topologie ?', msg, [
       { label: 'Annuler', action: closeModal },
       { label: S.exam ? 'Quitter l\'examen' : 'Remplacer', primary: true, danger: !!S.exam, action: () => { closeModal(); endExam(); then(); } }
@@ -1975,24 +1976,22 @@
   function openLabs(id) {
     if (id) labSel = id;
     if (PRO && !L.EXAMPLES.some(x => x.id === labSel)) labSel = (L.EXAMPLES.find(x => /immeuble-r5/.test(x.id)) || L.EXAMPLES[0]).id;
-    const list = (PRO ? [] : L.LABS).map(l => `<button class="lab-item ${l.id === labSel ? 'active' : ''}" data-lab="${l.id}"><span class="num">TP ${l.num}</span><b>${esc(l.title)}</b><small>${esc(l.archi)} · ${esc(l.level)} · ${esc(l.duration)}${l.public ? ' · ' + esc(l.public) : ''}</small></button>`).join('')
-      + (PRO ? '' : '<div class="lab-sep">Exemples</div>')
-      + L.EXAMPLES.map(x => `<button class="lab-item ${x.id === labSel ? 'active' : ''}" data-lab="${x.id}"><b>${esc(x.title)}</b></button>`).join('');
+    const list = html`${(PRO ? [] : L.LABS).map(l => html`<button class="lab-item ${l.id === labSel ? 'active' : ''}" data-lab="${l.id}"><span class="num">TP ${l.num}</span><b>${l.title}</b><small>${l.archi} · ${l.level} · ${l.duration}${l.public ? ' · ' + l.public : ''}</small></button>`)}${PRO ? '' : html`<div class="lab-sep">Exemples</div>`}${L.EXAMPLES.map(x => html`<button class="lab-item ${x.id === labSel ? 'active' : ''}" data-lab="${x.id}"><b>${x.title}</b></button>`)}`;
     let detail;
     const lab = L.LABS.find(l => l.id === labSel);
     if (lab) {
-      detail = `<div class="lab-head"><span class="tag">TP ${lab.num}</span><span class="tag">${esc(lab.archi)}</span><span class="tag">${esc(lab.level)}</span><span class="tag">⏱ ${esc(lab.duration)}</span>${lab.public ? `<span class="tag" title="Niveaux visés">🎓 ${esc(lab.public)}</span>` : ''}</div>
-        <h2>${esc(lab.title)}</h2>
+      detail = html`<div class="lab-head"><span class="tag">TP ${lab.num}</span><span class="tag">${lab.archi}</span><span class="tag">${lab.level}</span><span class="tag">⏱ ${lab.duration}</span>${lab.public ? html`<span class="tag" title="Niveaux visés">🎓 ${lab.public}</span>` : ''}</div>
+        <h2>${lab.title}</h2>
         <div class="lab-actions"><button class="btn primary" data-load="${lab.id}">Charger la topologie du TP</button></div>
-        <h4>Objectifs</h4><ul>${lab.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
-        <h4>Situation professionnelle</h4><p>${esc(lab.context)}</p>
-        <h4>Consignes pas-à-pas</h4><ol class="steps">${lab.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-        <h4>Questions d'évaluation</h4><ol class="questions">${lab.questions.map(q => `<li><p>${esc(q.q)}</p></li>`).join('')}</ol>`;
+        <h4>Objectifs</h4><ul>${lab.objectives.map(o => html`<li>${o}</li>`)}</ul>
+        <h4>Situation professionnelle</h4><p>${lab.context}</p>
+        <h4>Consignes pas-à-pas</h4><ol class="steps">${lab.steps.map(s => html`<li>${s}</li>`)}</ol>
+        <h4>Questions d'évaluation</h4><ol class="questions">${lab.questions.map(q => html`<li><p>${q.q}</p></li>`)}</ol>`;
     } else {
       const ex = L.EXAMPLES.find(x => x.id === labSel);
-      detail = `<h2>${esc(ex.title)}</h2><p>${esc(ex.desc)}</p><div class="lab-actions"><button class="btn primary" data-load-ex="${ex.id}">Charger l'exemple</button></div>`;
+      detail = html`<h2>${ex.title}</h2><p>${ex.desc}</p><div class="lab-actions"><button class="btn primary" data-load-ex="${ex.id}">Charger l'exemple</button></div>`;
     }
-    openModal(PRO ? 'Exemples de projets' : 'Exemples & Travaux Pratiques', `<div class="split"><nav class="lab-list">${list}</nav><article class="lab-detail">${detail}</article></div>`, [], 'wide');
+    openModal(PRO ? 'Exemples de projets' : 'Exemples & Travaux Pratiques', html`<div class="split"><nav class="lab-list">${list}</nav><article class="lab-detail">${detail}</article></div>`, [], 'wide');
     $$('[data-lab]').forEach(b => b.addEventListener('click', () => openLabs(b.dataset.lab)));
     $$('[data-load]').forEach(b => b.addEventListener('click', () => loadLab(b.dataset.load, false)));
     
@@ -2022,9 +2021,9 @@
     el.hidden = false;
     el.classList.toggle('collapsed', S.lab.collapsed);
     const done = S.lab.checks.filter(Boolean).length;
-    el.innerHTML = `<div class="fc-head"><b>TP ${lab.num} — ${esc(lab.title)}</b><span class="tp-progress">${done}/${lab.steps.length}</span>
+    el.innerHTML = html`<div class="fc-head"><b>TP ${lab.num} — ${lab.title}</b><span class="tp-progress">${done}/${lab.steps.length}</span>
       <button class="btn icon small" data-tp="toggle" aria-label="Réduire">${S.lab.collapsed ? '▾' : '▴'}</button><button class="btn icon small" data-tp="close" aria-label="Fermer">✕</button></div>
-      <div class="tp-body"><ol>${lab.steps.map((s, i) => `<li><label><input type="checkbox" data-step="${i}" ${S.lab.checks[i] ? 'checked' : ''}> <span>${esc(s)}</span></label></li>`).join('')}</ol>
+      <div class="tp-body"><ol>${lab.steps.map((s, i) => html`<li><label><input type="checkbox" data-step="${i}" ${S.lab.checks[i] ? 'checked' : ''}> <span>${s}</span></label></li>`)}</ol>
       <button class="btn small" data-tp="questions">${TEACHER ? 'Questions & correction' : 'Questions'}</button></div>`;
     $$('[data-step]', el).forEach(c => c.addEventListener('change', () => { S.lab.checks[+c.dataset.step] = c.checked; renderTpPanel(); }));
     $$('[data-tp]', el).forEach(b => b.addEventListener('click', () => {
@@ -2044,10 +2043,10 @@
     const docs = PRO ? L.DOCS.filter(d => !DOCS_PRO_MASQUES.includes(d.id)) : L.DOCS;
     if (!docs.some(d => d.id === docSel)) docSel = 'start';
     docs.forEach(d => { (groups[d.group] = groups[d.group] || []).push(d); });
-    const nav = Object.entries(groups).map(([g, items]) => `<div class="lab-sep">${esc(g)}</div>` + items.map(d => `<button class="lab-item ${d.id === docSel ? 'active' : ''}" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join('')).join('');
+    const nav = Object.entries(groups).map(([g, items]) => html`<div class="lab-sep">${g}</div>${items.map(d => html`<button class="lab-item ${d.id === docSel ? 'active' : ''}" data-doc="${d.id}"><b>${d.title}</b></button>`)}`);
     const doc = docs.find(d => d.id === docSel);
-    const impr = doc.cours ? `<div class="row doc-print"><span class="muted small">Imprimer :</span><button class="btn small" data-print="chap">ce chapitre</button><button class="btn small" data-print="partie">cette partie</button><button class="btn small" data-print="tout">tout le cours</button></div>` : '';
-    openModal('Documentation — Guide de l\'utilisateur & Cours FTTx', `<div class="split"><nav class="lab-list">${nav}</nav><article class="lab-detail doc">${impr}<h2>${esc(doc.title)}</h2>${doc.html}</article></div>`, [], 'wide');
+    const impr = doc.cours ? html`<div class="row doc-print"><span class="muted small">Imprimer :</span><button class="btn small" data-print="chap">ce chapitre</button><button class="btn small" data-print="partie">cette partie</button><button class="btn small" data-print="tout">tout le cours</button></div>` : '';
+    openModal('Documentation — Guide de l\'utilisateur & Cours FTTx', html`<div class="split"><nav class="lab-list">${nav}</nav><article class="lab-detail doc">${impr}<h2>${doc.title}</h2>${brut(doc.html) /* page de documentation (labs.js, cours.js) */}</article></div>`, [], 'wide');
     $$('[data-doc]').forEach(b => b.addEventListener('click', () => openDocs(b.dataset.doc)));
     $$('[data-print]').forEach(b => b.addEventListener('click', () => printCours(doc, b.dataset.print)));
     // Liens internes entre pages de documentation
@@ -2182,7 +2181,7 @@
     try { prev = JSON.parse(store.get('optisim-eleve') || '{}'); } catch (e) { prev = {}; }
     const id = Object.assign({ nom: prev.nom || '', prenom: prev.prenom || '', classe: prev.classe || '' }, passDraft, nm || {});
     const ro = nm ? ' readonly' : '';
-    openModal('Examen — Passer un examen', `<div class="modal-pad exam-pass">
+    openModal('Examen — Passer un examen', html`<div class="modal-pad exam-pass">
       <ol class="exam-howto">
         <li>Chargez le fichier <b>sujet</b> fourni par votre enseignant (clé USB, dossier partagé…) : ci-dessous, ou bouton <b>Ouvrir</b> de la barre supérieure.</li>
         <li>Indiquez votre <b>nom</b>, votre <b>prénom</b> et votre <b>classe</b>, puis cliquez sur <b>« Commencer l'examen »</b> : le chronomètre démarre.</li>
@@ -2191,12 +2190,12 @@
       </ol>
       <div class="exam-box">
         <label>Fichier sujet<input type="file" id="epFile" accept=".json,application/json"></label>
-        ${s ? `<div class="alert ok" id="epResume">Sujet chargé : <b>${esc(s.title)}</b> — durée ${s.duree ? esc(s.duree) + '&nbsp;min' : 'libre'} · réseau verrouillé</div>` : '<p class="muted small">Aucun sujet choisi.</p>'}
-        ${nm ? `<div class="alert warn" id="epNominatif">Sujet nominatif : <b>${esc(s.eleve)}</b>. Si ce n'est pas votre nom, signalez-le à votre enseignant.</div>` : ''}
-        ${s && s.consignes ? `<div class="exam-consignes"><b>Consignes</b><div class="pre">${esc(s.consignes)}</div></div>` : ''}
-        <div class="form-grid ident"><label>Nom<input type="text" id="epNom" value="${esc(id.nom)}" autocomplete="off"${ro}></label><label>Prénom<input type="text" id="epPrenom" value="${esc(id.prenom)}" autocomplete="off"${ro}></label><label>Classe<input type="text" id="epClasse" value="${esc(id.classe)}" autocomplete="off"></label></div>
+        ${s ? html`<div class="alert ok" id="epResume">Sujet chargé : <b>${s.title}</b> — durée ${s.duree ? html`${s.duree}&nbsp;min` : 'libre'} · réseau verrouillé</div>` : html`<p class="muted small">Aucun sujet choisi.</p>`}
+        ${nm ? html`<div class="alert warn" id="epNominatif">Sujet nominatif : <b>${s.eleve}</b>. Si ce n'est pas votre nom, signalez-le à votre enseignant.</div>` : ''}
+        ${s && s.consignes ? html`<div class="exam-consignes"><b>Consignes</b><div class="pre">${s.consignes}</div></div>` : ''}
+        <div class="form-grid ident"><label>Nom<input type="text" id="epNom" value="${id.nom}" autocomplete="off"${ro}></label><label>Prénom<input type="text" id="epPrenom" value="${id.prenom}" autocomplete="off"${ro}></label><label>Classe<input type="text" id="epClasse" value="${id.classe}" autocomplete="off"></label></div>
         <div id="epMsg">${msg || ''}</div>
-        ${s && S.topo.devices.length ? '<p class="muted small">La topologie actuelle sera remplacée par le réseau du sujet : sauvegardez-la avant si nécessaire.</p>' : ''}
+        ${s && S.topo.devices.length ? html`<p class="muted small">La topologie actuelle sera remplacée par le réseau du sujet : sauvegardez-la avant si nécessaire.</p>` : ''}
       </div></div>`, [
       { label: 'Annuler', action: closeModal },
       { label: '▶ Commencer l\'examen', primary: true, action: beginExam }
@@ -2211,7 +2210,7 @@
       rd.onload = () => {
         let ex = null;
         try { ex = X.readFile(JSON.parse(rd.result)); } catch (err) { ex = null; }
-        if (!ex || ex.kind !== 'sujet') return ($('#epMsg').innerHTML = `<div class="alert err">Sujet refusé : « ${esc(f.name)} » n'est pas un sujet d'examen OptiSim FTTx Lab. Choisissez le fichier sujet-….json donné par votre enseignant.</div>`);
+        if (!ex || ex.kind !== 'sujet') return ($('#epMsg').innerHTML = html`<div class="alert err">Sujet refusé : « ${f.name} » n'est pas un sujet d'examen OptiSim FTTx Lab. Choisissez le fichier sujet-….json donné par votre enseignant.</div>`);
         pendingSujet = ex.data;
         openPasserExam();
       };
@@ -2238,7 +2237,7 @@
     const left = S.exam.duree ? S.exam.duree - el : null;
     const tag = $('#examTag');
     const who = S.examStudent ? `🎓 ${S.examStudent.prenom} ${S.examStudent.nom}` : 'Examen';
-    tag.innerHTML = `<span class="who">${esc(who)}</span><span>&nbsp;· ${left === null ? `${el} min` : left > 0 ? `reste ${left} min` : 'temps écoulé'}</span>`;
+    tag.innerHTML = html`<span class="who">${who}</span><span>&nbsp;· ${left === null ? `${el} min` : left > 0 ? `reste ${left} min` : 'temps écoulé'}</span>`;
     tag.title = S.examStudent ? `${S.examStudent.prenom} ${S.examStudent.nom} (${S.examStudent.classe}) — ${S.exam.title}` : S.exam.title;
     const frozen = examFrozen();
     tag.classList.toggle('late', frozen);
@@ -2257,8 +2256,8 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     setTool(null);
     const rendu = S.journal.some(j => j.k === 'rendu');
-    openModal('Temps écoulé', `<p>La durée de l'examen (${S.exam.duree}&nbsp;min) est terminée. Le sujet est <b>figé</b> : plus aucune mesure, intervention ni modification n'est possible.</p>
-      <p>${rendu ? 'Vous avez déjà rendu une copie. Enregistrez-la de nouveau pour remettre l\'état final du réseau.' : 'Vous n\'avez pas encore rendu votre copie : <b>enregistrez-la maintenant</b>.'}</p>`,
+    openModal('Temps écoulé', html`<p>La durée de l'examen (${S.exam.duree}&nbsp;min) est terminée. Le sujet est <b>figé</b> : plus aucune mesure, intervention ni modification n'est possible.</p>
+      <p>${rendu ? 'Vous avez déjà rendu une copie. Enregistrez-la de nouveau pour remettre l\'état final du réseau.' : html`Vous n'avez pas encore rendu votre copie : <b>enregistrez-la maintenant</b>.`}</p>`,
       [{ label: 'Enregistrer ma copie', primary: true, action: submitCopy }]);
   }
   function showConsignes() {
@@ -2266,9 +2265,9 @@
     const e = S.exam;
     const st = S.examStudent;
     const left = e.duree ? e.duree - examElapsed() : null;
-    openModal(`Consignes — ${e.title}`, `<p>${st ? `<b>${esc(st.prenom)} ${esc(st.nom)}</b> (${esc(st.classe)}) · ` : ''}commencé à ${new Date(S.examStart).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · durée ${e.duree ? e.duree + '&nbsp;min' : 'libre'}${left !== null ? ` · temps restant <b>${left > 0 ? left + '&nbsp;min' : 'écoulé'}</b>` : ''}</p>
-      ${e.eleve ? `<p class="small">Sujet nominatif : <b>${esc(e.eleve)}</b>.</p>` : ''}
-      ${e.consignes ? `<div class="exam-consignes"><b>Consignes</b><div class="pre">${esc(e.consignes)}</div></div>` : '<p class="muted small">Pas de consigne particulière.</p>'}
+    openModal(`Consignes — ${e.title}`, html`<p>${st ? html`<b>${st.prenom} ${st.nom}</b> (${st.classe}) · ` : ''}commencé à ${new Date(S.examStart).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · durée ${e.duree ? html`${e.duree}&nbsp;min` : 'libre'}${left !== null ? html` · temps restant <b>${left > 0 ? html`${left}&nbsp;min` : 'écoulé'}</b>` : ''}</p>
+      ${e.eleve ? html`<p class="small">Sujet nominatif : <b>${e.eleve}</b>.</p>` : ''}
+      ${e.consignes ? html`<div class="exam-consignes"><b>Consignes</b><div class="pre">${e.consignes}</div></div>` : html`<p class="muted small">Pas de consigne particulière.</p>`}
       <p class="muted small">Le réseau est verrouillé : seuls les mesures, les réglages et les interventions sont permis. Vos actions sont enregistrées. Pour terminer : <b>« Rendre ma copie »</b> dans la barre supérieure, ou <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`, [{ label: 'Fermer', primary: true, action: closeModal }]);
   }
   function submitCopy() {
@@ -2277,8 +2276,8 @@
     try { prev = JSON.parse(store.get('optisim-eleve') || '{}'); } catch (e) { prev = {}; }
     if (S.examStudent) prev = S.examStudent;
     else if (S.exam.eleve && !prev.nom) { const w = S.exam.eleve.split(/\s+/); prev = { nom: w[0] || '', prenom: w.slice(1).join(' ') }; }
-    openModal('Rendre ma copie', `<p>Votre copie contient la topologie dans son état actuel et le journal de vos actions.</p>
-      <div class="form-grid"><label>Nom<input type="text" id="cpNom" value="${esc(prev.nom || '')}" autocomplete="off"></label><label>Prénom<input type="text" id="cpPrenom" value="${esc(prev.prenom || '')}" autocomplete="off"></label><label>Classe<input type="text" id="cpClasse" value="${esc(prev.classe || '')}" autocomplete="off"></label></div>
+    openModal('Rendre ma copie', html`<p>Votre copie contient la topologie dans son état actuel et le journal de vos actions.</p>
+      <div class="form-grid"><label>Nom<input type="text" id="cpNom" value="${prev.nom || ''}" autocomplete="off"></label><label>Prénom<input type="text" id="cpPrenom" value="${prev.prenom || ''}" autocomplete="off"></label><label>Classe<input type="text" id="cpClasse" value="${prev.classe || ''}" autocomplete="off"></label></div>
       <p class="muted small">Choisissez le <b>dossier de dépôt</b> indiqué par votre enseignant (par exemple <code>Copies\\votre classe</code> sur le partage de la salle) : il sera proposé automatiquement la fois suivante. Selon le navigateur, le fichier peut aussi arriver dans Téléchargements : remettez-le alors à votre enseignant (clé USB, ENT…). ${examFrozen() ? 'Le temps est écoulé : la copie contient l\'état du réseau à la fin de l\'épreuve.' : 'Vous pouvez continuer puis rendre une nouvelle copie : l\'enseignant corrige la plus récente.'}</p>`, [
       { label: 'Annuler', action: closeModal },
       { label: 'Enregistrer ma copie', primary: true, action: async () => {
